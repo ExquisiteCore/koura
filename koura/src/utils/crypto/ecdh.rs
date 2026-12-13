@@ -55,7 +55,6 @@ impl EcdhClient {
         Self::default()
     }
 
-    #[allow(unused)]
     pub(crate) fn compute_shared_secret(
         &self,
         peer_public_key: &[u8],

@@ -9,9 +9,10 @@ pub use crate::{
     },
     plugin::{
         AccountInfo, AppSessionExt, BotBuilderExt, CacheBotExt, CachePlugin, FileSessionStore,
-        HeartbeatPlugin, HighwayBotExt, HighwayPlugin, MessagePlugin, Plugin, PluginBuilder,
-        PluginDependencyError, PluginDeps, PluginGroup, PluginValidateContext, SessionBotExt,
-        SessionData, SessionManager, SessionPlugin, StandardPlugins, TypeKey, UidResolver,
+        HeartbeatPlugin, HighwayBotExt, HighwayPlugin, KeyExchangeSession, MessagePlugin, Plugin,
+        PluginBuilder, PluginDependencyError, PluginDeps, PluginGroup, PluginValidateContext,
+        SessionBotExt, SessionData, SessionManager, SessionPlugin, StandardPlugins, TypeKey,
+        UidResolver,
     },
     service::{
         CommandMarker, LoginBotExt, LoginServiceExt, MessageBotExt, MessageServiceExt,

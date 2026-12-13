@@ -8,7 +8,7 @@ pub(crate) use data::WLoginSigs;
 pub use data::{AccountInfo, SessionData};
 pub use file::FileSessionStore;
 use koura_proto::service::v2::KickNtReq;
-pub use manager::SessionManager;
+pub use manager::{KeyExchangeSession, SessionManager};
 use prost::Message;
 
 use crate::{
@@ -34,6 +34,7 @@ impl Event for SessionUpdated {
 pub trait SessionBotExt {
     fn session_manager(&self) -> Option<&Arc<SessionManager>>;
     fn session(&self) -> Option<Arc<SessionData>>;
+    fn key_exchange_session(&self) -> Option<Arc<KeyExchangeSession>>;
     fn is_online(&self) -> bool;
     fn set_online(&self, online: bool, #[cfg(feature = "opentelemetry")] reason: Option<String>);
     fn can_fast_login(&self) -> bool;
@@ -46,6 +47,11 @@ impl SessionBotExt for Bot {
 
     fn session(&self) -> Option<Arc<SessionData>> {
         self.session_manager().map(|manager| manager.snapshot())
+    }
+
+    fn key_exchange_session(&self) -> Option<Arc<KeyExchangeSession>> {
+        self.session_manager()
+            .and_then(|manager| manager.key_exchange())
     }
 
     fn is_online(&self) -> bool {

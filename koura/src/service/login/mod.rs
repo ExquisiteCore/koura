@@ -1,4 +1,5 @@
 mod info_sync;
+mod key_exchange;
 mod trans_emp;
 mod wtlogin;
 
@@ -10,7 +11,7 @@ pub use trans_emp::{QrCode, QrcodeState};
 
 use crate::{
     common::{Bot, Extensions},
-    plugin::SessionManager,
+    plugin::{KeyExchangeSession, SessionManager},
     service::ServiceContext,
 };
 
@@ -22,12 +23,16 @@ pub(crate) fn require_session_manager_from_ext(
         .ok_or_else(|| anyhow::anyhow!("SessionPlugin is not registered"))
 }
 
-pub(crate) fn require_session_manager(ctx: &ServiceContext) -> anyhow::Result<&Arc<SessionManager>> {
+pub(crate) fn require_session_manager(
+    ctx: &ServiceContext,
+) -> anyhow::Result<&Arc<SessionManager>> {
     require_session_manager_from_ext(ctx.extensions())
 }
 
 pub trait LoginServiceExt {
-    fn fetch_qrcode(&self, qrcode_size: u32) -> impl Future<Output = anyhow::Result<QrCode>> + Send;
+    fn key_exchange(&self) -> impl Future<Output = anyhow::Result<KeyExchangeSession>> + Send;
+    fn fetch_qrcode(&self, qrcode_size: u32)
+    -> impl Future<Output = anyhow::Result<QrCode>> + Send;
     fn get_qrcode_result(
         &self,
         qr_sig: Bytes,
@@ -35,6 +40,10 @@ pub trait LoginServiceExt {
 }
 
 impl LoginServiceExt for ServiceContext {
+    async fn key_exchange(&self) -> anyhow::Result<KeyExchangeSession> {
+        key_exchange::key_exchange(self).await
+    }
+
     async fn fetch_qrcode(&self, qrcode_size: u32) -> anyhow::Result<QrCode> {
         trans_emp::fetch_qrcode(self, qrcode_size).await
     }
@@ -46,7 +55,9 @@ impl LoginServiceExt for ServiceContext {
 
 /// High-level login & online operations on [`Bot`].
 pub trait LoginBotExt {
-    fn fetch_qrcode(&self, qrcode_size: u32) -> impl Future<Output = anyhow::Result<QrCode>> + Send;
+    fn key_exchange(&self) -> impl Future<Output = anyhow::Result<KeyExchangeSession>> + Send;
+    fn fetch_qrcode(&self, qrcode_size: u32)
+    -> impl Future<Output = anyhow::Result<QrCode>> + Send;
     fn get_qrcode_result(
         &self,
         qr_sig: Bytes,
@@ -56,6 +67,10 @@ pub trait LoginBotExt {
 }
 
 impl LoginBotExt for Bot {
+    async fn key_exchange(&self) -> anyhow::Result<KeyExchangeSession> {
+        self.service().key_exchange().await
+    }
+
     async fn fetch_qrcode(&self, qrcode_size: u32) -> anyhow::Result<QrCode> {
         self.service().fetch_qrcode(qrcode_size).await
     }

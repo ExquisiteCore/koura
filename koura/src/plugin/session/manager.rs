@@ -3,7 +3,8 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64, Ordering},
 };
 
-use arc_swap::ArcSwap;
+use arc_swap::{ArcSwap, ArcSwapOption};
+use bytes::Bytes;
 #[cfg(feature = "opentelemetry")]
 use opentelemetry::{InstrumentationScope, KeyValue, global, metrics::Gauge};
 use tracing::{error, info, warn};
@@ -34,6 +35,15 @@ impl SessionMetrics {
     }
 }
 
+/// Runtime-only key exchange session negotiated via `SsoKeyExchange` (not persisted in
+/// [`SessionData`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyExchangeSession {
+    pub session_ticket: Bytes,
+    pub session_key: Bytes,
+    pub expiration: u32,
+}
+
 /// Single runtime source of truth for session state owned by [`super::SessionPlugin`] and stored in
 /// `Extensions`.
 ///
@@ -45,6 +55,7 @@ pub struct SessionManager {
     sso_auth: Arc<ArcSwap<SsoAuth>>,
     write_lock: StdMutex<()>,
     ecdh: EcdhClient,
+    key_exchange: ArcSwapOption<KeyExchangeSession>,
     online: AtomicBool,
     desired_online: AtomicBool,
     online_epoch: AtomicU64,
@@ -60,6 +71,7 @@ impl SessionManager {
             sso_auth,
             write_lock: StdMutex::new(()),
             ecdh: EcdhClient::new(),
+            key_exchange: ArcSwapOption::empty(),
             online: AtomicBool::new(false),
             desired_online: AtomicBool::new(false),
             online_epoch: AtomicU64::new(0),
@@ -102,7 +114,18 @@ impl SessionManager {
         self.data.load().can_fast_login()
     }
 
-    /// Clears account profile and login credentials, and syncs `SsoAuth`.
+    /// Returns the runtime-only key exchange session negotiated via `SsoKeyExchange`, if any.
+    pub fn key_exchange(&self) -> Option<Arc<KeyExchangeSession>> {
+        self.key_exchange.load_full()
+    }
+
+    /// Updates the runtime-only key exchange session.
+    pub fn set_key_exchange(&self, session: KeyExchangeSession) {
+        self.key_exchange.store(Some(Arc::new(session)));
+    }
+
+    /// Clears account profile, login credentials, and runtime key exchange state, and syncs
+    /// `SsoAuth`.
     pub fn reset(&self) -> Arc<SessionData> {
         let _guard = self.write_lock.lock().unwrap_or_else(|e| e.into_inner());
         let mut next = (**self.data.load()).clone();
@@ -111,6 +134,7 @@ impl SessionManager {
         let next_data = Arc::new(next);
         self.data.store(next_data.clone());
         self.sso_auth.store(next_auth);
+        self.key_exchange.store(None);
         next_data
     }
 
@@ -347,6 +371,17 @@ mod tests {
     #[test]
     fn reset_clears_credentials_and_syncs_sso_auth() {
         let manager = SessionManager::new(SessionData::new());
+        assert!(manager.key_exchange().is_none());
+
+        manager.set_key_exchange(KeyExchangeSession {
+            session_ticket: Bytes::from_static(b"ticket"),
+            session_key: Bytes::from_static(b"key"),
+            expiration: 3600,
+        });
+        let ke = manager.key_exchange().expect("key exchange should be stored");
+        assert_eq!(ke.session_ticket, Bytes::from_static(b"ticket"));
+        assert_eq!(ke.session_key, Bytes::from_static(b"key"));
+        assert_eq!(ke.expiration, 3600);
 
         manager
             .update(|data| {
@@ -362,6 +397,7 @@ mod tests {
         assert_eq!(after_reset.uin(), 0);
         assert!(after_reset.uid().is_empty());
         assert!(!manager.can_fast_login());
+        assert!(manager.key_exchange().is_none());
 
         let auth = manager.sso_auth_store().load();
         assert_eq!(auth.uin, 0);

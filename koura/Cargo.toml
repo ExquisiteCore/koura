@@ -9,18 +9,18 @@ media-probe = ["dep:koura-media"]
 opentelemetry = ["dep:opentelemetry", "koura-core/opentelemetry"]
 
 [dependencies]
-aes = "0.9.0"
-aes-gcm = { version = "0.11.0" }
+aes = "0.9"
+aes-gcm = { version = "0.11" }
 ahash = { workspace = true, features = ["serde"] }
 anyhow = { workspace = true }
 arc-swap = { workspace = true, features = ["serde"] }
 async-trait = { workspace = true }
-base64 = "0.23.1"
+base64 = "0.23"
 byteorder = { workspace = true }
 bytes = { workspace = true, features = ["serde"] }
-cbc = { version = "0.2.0", features = ["alloc", "block-padding"] }
-dashmap = "6.1.0"
-digest = "0.11.0"
+cbc = { version = "0.2", features = ["alloc", "block-padding"] }
+dashmap = "6.1"
+digest = "0.11"
 futures-util = { workspace = true, features = ["sink"] }
 hex = { workspace = true }
 jiff = { workspace = true }
@@ -29,16 +29,16 @@ koura-macros = { workspace = true }
 koura-media = { workspace = true, default-features = false, features = ["image", "voice-inspect"], optional = true }
 koura-proto = { workspace = true }
 koura-types = { workspace = true }
-md-5 = "0.11.0"
+md-5 = "0.11"
 opentelemetry = { workspace = true, optional = true }
-p256 = { version = "0.14.0", features = ["ecdh"] }
+p256 = { version = "0.14", features = ["ecdh"] }
 prost = { workspace = true }
 rand = { workspace = true }
 reqwest = { workspace = true, features = ["json"] }
-rmp-serde = "1.3.1"
+rmp-serde = "1.3"
 serde = { workspace = true, features = ["derive"] }
-sha1 = "0.11.0"
-sha2 = "0.11.0"
+sha1 = "0.11"
+sha2 = "0.11"
 strum = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["full"] }

@@ -8,6 +8,6 @@ proc-macro = true
 
 [dependencies]
 proc-macro-crate = "3"
-proc-macro2 = "1.0.103"
-quote = "1.0.42"
-syn = { version = "3.0.5", features = ["full"] }
+proc-macro2 = "1.0"
+quote = "1.0"
+syn = { version = "3.0", features = ["full"] }

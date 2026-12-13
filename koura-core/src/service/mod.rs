@@ -2,13 +2,13 @@ mod context;
 mod oidb;
 mod sso_packet;
 
-use std::fmt::Debug;
+use std::{fmt::Debug, future::Future, marker::PhantomData};
 
 use async_trait::async_trait;
 use bytes::Bytes;
 pub use context::ServiceContext;
 use koura_types::{AppInfo, DeviceInfo, Protocol, ProtocolSet};
-pub use oidb::{OidbCommandMarker, OidbError, OidbServiceRequest};
+pub use oidb::{OidbCommandMarker, OidbError, OidbService, OidbServiceRequest};
 pub use sso_packet::{DecodeError, SsoPacket};
 use strum::FromRepr;
 use thiserror::Error;
@@ -64,12 +64,68 @@ pub enum RequestType {
     Simple = 0x0D,
 }
 
+pub trait Service<Req: Send + 'static>: CommandMarker + 'static {
+    type Response: Send + 'static;
+    const METADATA: Metadata;
+
+    fn encode(req: Req, env: &PacketEnv<'_>) -> anyhow::Result<Bytes>;
+    fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response>;
+}
+
+pub trait DispatchRequest: Sized + Send + 'static {
+    type Response: Send + 'static;
+
+    fn dispatch<'a>(
+        self,
+        ctx: &'a ServiceContext,
+    ) -> impl Future<Output = anyhow::Result<Self::Response>> + Send + 'a;
+}
+
 pub trait ServiceRequest: CommandMarker + Send + 'static {
     type Response: Send + 'static;
     const METADATA: Metadata;
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes>;
     fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response>;
+}
+
+struct DirectService<T>(PhantomData<fn(T)>);
+
+impl<T: CommandMarker> CommandMarker for DirectService<T> {
+    const COMMAND: &'static str = T::COMMAND;
+}
+
+impl<T: ServiceRequest> Service<T> for DirectService<T> {
+    type Response = T::Response;
+    const METADATA: Metadata = T::METADATA;
+
+    fn encode(req: T, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
+        req.encode(env)
+    }
+
+    fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response> {
+        T::decode(data, env)
+    }
+}
+
+impl<T: ServiceRequest> DispatchRequest for T {
+    type Response = T::Response;
+
+    fn dispatch<'a>(
+        self,
+        ctx: &'a ServiceContext,
+    ) -> impl Future<Output = anyhow::Result<Self::Response>> + Send + 'a {
+        ctx.send_with::<DirectService<T>, T>(self)
+    }
+}
+
+#[doc(hidden)]
+pub mod __private {
+    pub use anyhow;
+    pub use koura_types::{
+        ProtocolSet,
+        enumset::{enum_set_intersection, enum_set_union},
+    };
 }
 
 #[async_trait]

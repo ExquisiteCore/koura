@@ -8,7 +8,8 @@ use crate::{
     ConnState, Extensions, PacketError, Sign, SignContext, SsoAuth,
     packet::PacketContext,
     service::{
-        PacketEnv, ServiceAction, ServiceRequest, SsoError, SsoPacket, UnsupportedProtocolError,
+        DispatchRequest, PacketEnv, Service, ServiceAction, SsoError, SsoPacket,
+        UnsupportedProtocolError,
     },
 };
 
@@ -76,9 +77,17 @@ impl ServiceContext {
         self.packet.next_sequence()
     }
 
-    pub async fn send_request<S>(&self, req: S) -> anyhow::Result<S::Response>
+    pub async fn send_request<R>(&self, req: R) -> anyhow::Result<R::Response>
     where
-        S: ServiceRequest,
+        R: DispatchRequest,
+    {
+        req.dispatch(self).await
+    }
+
+    pub async fn send_with<S, Req>(&self, req: Req) -> anyhow::Result<S::Response>
+    where
+        Req: Send + 'static,
+        S: Service<Req>,
     {
         if !S::METADATA.support_protocols.contains(self.app_info.protocol) {
             return Err(UnsupportedProtocolError {
@@ -100,7 +109,7 @@ impl ServiceContext {
             auth: &auth,
             extensions: &self.extensions,
         };
-        let data = req.encode(&env)?;
+        let data = S::encode(req, &env)?;
         let seq = self.new_sequence();
 
         let sign_ctx = SignContext {

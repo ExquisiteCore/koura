@@ -21,8 +21,8 @@ pub use plugin::{
     PluginValidateContext, TypeKey, UidResolver,
 };
 pub use service::{
-    CommandMarker, EncryptType, Metadata, OidbCommandMarker, OidbError, OidbServiceRequest,
-    PacketEnv, RequestType, ServiceAction, ServiceContext, ServiceRequest, SsoError, SsoPacket,
-    UnsupportedProtocolError,
+    CommandMarker, DispatchRequest, EncryptType, Metadata, OidbCommandMarker, OidbError,
+    OidbService, OidbServiceRequest, PacketEnv, RequestType, Service, ServiceAction,
+    ServiceContext, ServiceRequest, SsoError, SsoPacket, UnsupportedProtocolError,
 };
 pub use sign::{Sign, SignContext, SsoSecureInfo};

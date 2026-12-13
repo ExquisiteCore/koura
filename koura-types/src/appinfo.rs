@@ -72,6 +72,9 @@ impl Protocol {
     pub const PC: ProtocolSet = enum_set!(Self::Windows | Self::MacOs | Self::Linux);
     pub const MOBILE: ProtocolSet =
         enum_set!(Self::Ios | Self::Ipad | Self::AndroidPhone | Self::AndroidPad);
+    pub const ANDROID: ProtocolSet =
+        enum_set!(Self::AndroidPhone | Self::AndroidPad | Self::AndroidWatch);
+    pub const IOS: ProtocolSet = enum_set!(Self::Ios | Self::Ipad);
 
     pub const fn is_pc(self) -> bool {
         matches!(self, Self::Windows | Self::MacOs | Self::Linux)

@@ -15,8 +15,8 @@ pub use crate::{
         UidResolver,
     },
     service::{
-        CommandMarker, LoginBotExt, LoginServiceExt, MessageBotExt, MessageServiceExt,
-        OidbCommandMarker, OidbServiceRequest, PacketEnv, ServiceAction, ServiceContext,
-        ServiceRequest, SystemBotExt, SystemServiceExt,
+        CommandMarker, DispatchRequest, LoginBotExt, LoginServiceExt, MessageBotExt,
+        MessageServiceExt, OidbCommandMarker, OidbService, OidbServiceRequest, PacketEnv, Service,
+        ServiceAction, ServiceContext, ServiceRequest, SystemBotExt, SystemServiceExt,
     },
 };

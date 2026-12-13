@@ -198,7 +198,7 @@ async fn main() -> anyhow::Result<()> {
         sub_app_id: 537376854,
         qua: "V1_LNX_NQ_3.2.32_51802_GW_B".to_string(),
         app_client_version: 51802,
-        protocol: Protocol::LINUX,
+        protocol: Protocol::Linux,
     };
 
     #[cfg(feature = "opentelemetry")]

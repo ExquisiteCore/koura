@@ -1,6 +1,6 @@
 use bytes::Bytes;
 use koura_proto::common::v2::{SsoReserveFields, SsoSecureInfo};
-use koura_types::{AppInfo, DeviceInfo, Protocol};
+use koura_types::{AppInfo, DeviceInfo};
 use prost::Message;
 use thiserror::Error;
 
@@ -285,7 +285,7 @@ fn build_sso_reserved_field(
         ..Default::default()
     };
 
-    if app_info.protocol.intersects(Protocol::ANDROID) {
+    if app_info.protocol.is_android() {
         reserved.msg_type = Some(32);
         reserved.nt_core_version = Some(100);
     }

@@ -2,7 +2,7 @@ use bytes::Bytes;
 use koura_macros::command;
 
 use crate::{
-    common::Protocol,
+    common::ProtocolSet,
     service::{EncryptType, Metadata, PacketEnv, RequestType, ServiceContext, ServiceRequest},
 };
 
@@ -15,7 +15,7 @@ impl ServiceRequest for AliveEventReq {
     const METADATA: Metadata = Metadata {
         encrypt_type: EncryptType::None,
         request_type: RequestType::Simple,
-        support_protocols: Protocol::all(),
+        support_protocols: ProtocolSet::all(),
     };
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {

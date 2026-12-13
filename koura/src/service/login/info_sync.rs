@@ -9,7 +9,7 @@ use koura_proto::system::v2::{
 use prost::Message;
 
 use crate::{
-    common::{Bot, Protocol},
+    common::{Bot, ProtocolSet},
     event::BotOnline,
     plugin::{SessionBotExt, session::set_bot_desired_online},
     service::{EncryptType, Metadata, PacketEnv, RequestType, ServiceContext, ServiceRequest},
@@ -32,7 +32,7 @@ impl ServiceRequest for InfoSyncReq {
     const METADATA: Metadata = Metadata {
         encrypt_type: EncryptType::D2,
         request_type: RequestType::D2Auth,
-        support_protocols: Protocol::all(),
+        support_protocols: ProtocolSet::all(),
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {

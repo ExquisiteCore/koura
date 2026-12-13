@@ -5,7 +5,7 @@ use prost::Message;
 use strum::FromRepr;
 
 use crate::{
-    common::Protocol,
+    common::{Protocol, enum_set},
     service::{
         EncryptType, Metadata, PacketEnv, RequestType, ServiceContext, ServiceRequest,
         login::{require_session_manager, require_session_manager_from_ext},
@@ -47,9 +47,7 @@ impl ServiceRequest for TransEmpReq12 {
     const METADATA: Metadata = Metadata {
         encrypt_type: EncryptType::Empty,
         request_type: RequestType::D2Auth,
-        support_protocols: Protocol::from_bits_retain(
-            Protocol::PC.bits() | Protocol::ANDROID_PHONE.bits(),
-        ),
+        support_protocols: enum_set!(Protocol::PC | Protocol::AndroidPhone),
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
@@ -121,9 +119,7 @@ impl ServiceRequest for TransEmpReq31 {
     const METADATA: Metadata = Metadata {
         encrypt_type: EncryptType::Empty,
         request_type: RequestType::D2Auth,
-        support_protocols: Protocol::from_bits_retain(
-            Protocol::PC.bits() | Protocol::ANDROID_PHONE.bits(),
-        ),
+        support_protocols: enum_set!(Protocol::PC | Protocol::AndroidPhone),
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {

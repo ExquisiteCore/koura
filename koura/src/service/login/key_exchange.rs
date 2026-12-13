@@ -8,7 +8,7 @@ use koura_proto::login::v2::{
     KeyExchangeRequest, KeyExchangeRequestBuf, KeyExchangeResponse as PbKeyExchangeResponse,
     KeyExchangeResponseSecret,
 };
-use koura_types::Protocol;
+use koura_types::ProtocolSet;
 use prost::Message;
 use sha2::{Digest, Sha256};
 
@@ -42,7 +42,7 @@ impl ServiceRequest for KeyExchangeReq {
     const METADATA: Metadata = Metadata {
         encrypt_type: EncryptType::Empty,
         request_type: RequestType::D2Auth,
-        support_protocols: Protocol::all(),
+        support_protocols: ProtocolSet::all(),
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {

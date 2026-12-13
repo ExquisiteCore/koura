@@ -1,6 +1,6 @@
 use bytes::Bytes;
 use koura_proto::service::v2::Oidb;
-use koura_types::Protocol;
+use koura_types::ProtocolSet;
 use prost::Message;
 use thiserror::Error;
 
@@ -46,7 +46,7 @@ pub trait OidbCommandMarker: CommandMarker {
 
 pub trait OidbServiceRequest: OidbCommandMarker + Send + 'static {
     type Response: Send + 'static;
-    const SUPPORT_PROTOCOLS: Protocol;
+    const SUPPORT_PROTOCOLS: ProtocolSet;
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes>;
     fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response>;

@@ -7,7 +7,7 @@ use koura_proto::service::v2::{C501ReqBody, C501RspBody, SubCmd0x501ReqBody};
 use prost::Message;
 
 use crate::{
-    common::Protocol,
+    common::ProtocolSet,
     service::{EncryptType, Metadata, PacketEnv, RequestType, ServiceContext, ServiceRequest},
 };
 
@@ -25,7 +25,7 @@ impl ServiceRequest for HighwaySessionReq {
     const METADATA: Metadata = Metadata {
         encrypt_type: EncryptType::D2,
         request_type: RequestType::D2Auth,
-        support_protocols: Protocol::all(),
+        support_protocols: ProtocolSet::all(),
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {

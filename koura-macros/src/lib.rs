@@ -1,5 +1,6 @@
 mod command;
 mod path;
+mod service;
 mod tlv;
 
 use proc_macro::TokenStream;
@@ -28,6 +29,15 @@ pub fn command(attr: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn oidb_command(attr: TokenStream, item: TokenStream) -> TokenStream {
     command::expand_oidb_command(attr, item)
+        .unwrap_or_else(Error::into_compile_error)
+        .into()
+}
+
+/// 将一个请求类型按协议静态分发到多个 `Service<Req>` 实现：
+/// `#[service_dispatch(ServicePc, ServiceAndroid)]` 或带 `crate = path`。
+#[proc_macro_attribute]
+pub fn service_dispatch(attr: TokenStream, item: TokenStream) -> TokenStream {
+    service::expand_service_dispatch(attr, item)
         .unwrap_or_else(Error::into_compile_error)
         .into()
 }

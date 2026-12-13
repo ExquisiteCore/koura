@@ -5,7 +5,7 @@ use prost::Message;
 use thiserror::Error;
 
 use crate::{
-    service::{EncryptType, Metadata, PacketEnv, RequestType, ServiceRequest},
+    service::{EncryptType, Metadata, PacketEnv, RequestType, Service, ServiceRequest},
     utils::marker::CommandMarker,
 };
 
@@ -42,6 +42,39 @@ pub trait OidbCommandMarker: CommandMarker {
     const COMMAND: u32;
     const SERVICE: u32;
     const ACCOUNT_TYPE: u32 = 0;
+}
+
+pub trait OidbService<Req: Send + 'static>: OidbCommandMarker + 'static {
+    type Response: Send + 'static;
+    const SUPPORT_PROTOCOLS: ProtocolSet;
+
+    fn encode(req: Req, env: &PacketEnv<'_>) -> anyhow::Result<Bytes>;
+    fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response>;
+}
+
+impl<Req: Send + 'static, S: OidbService<Req>> Service<Req> for S {
+    type Response = S::Response;
+    const METADATA: Metadata = Metadata {
+        encrypt_type: EncryptType::D2,
+        request_type: RequestType::D2Auth,
+        support_protocols: S::SUPPORT_PROTOCOLS,
+    };
+
+    fn encode(req: Req, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
+        let oidb_data = S::encode(req, env)?;
+        let data = encode(
+            <S as OidbCommandMarker>::COMMAND,
+            S::SERVICE,
+            S::ACCOUNT_TYPE,
+            oidb_data,
+        );
+        Ok(data)
+    }
+
+    fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response> {
+        let oidb_data = decode(data)?;
+        S::decode(oidb_data, env)
+    }
 }
 
 pub trait OidbServiceRequest: OidbCommandMarker + Send + 'static {

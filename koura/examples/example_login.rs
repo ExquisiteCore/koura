@@ -58,7 +58,12 @@ async fn on_group_message(ctx: Context, msg: GroupMessageEvent) -> anyhow::Resul
     for message in &msg.message.messages {
         match message {
             Element::Image(img) => {
-                info!("image subtype:{}", img.sub_type)
+                info!("image subtype:{}", img.sub_type);
+                let url = ctx
+                    .bot()
+                    .get_group_image_download_url(msg.group_uin, img)
+                    .await?;
+                info!("image url: {}", url);
             }
             Element::SuperFace(face) => {
                 info!("SuperFace:{:?}", face)
@@ -95,6 +100,8 @@ async fn on_group_message(ctx: Context, msg: GroupMessageEvent) -> anyhow::Resul
         }
         let groups = bot.fetch_groups().await.unwrap();
         println!("groups: {:?}", groups);
+        let range = bot.get_robot_uin_range().await?;
+        println!("range: {:?}", range);
     }
     if msg.message.to_string() == "voice" {
         let encoded = silk::encode(MediaSource::path("test.wav")).await.unwrap();
@@ -114,8 +121,16 @@ async fn on_group_message(ctx: Context, msg: GroupMessageEvent) -> anyhow::Resul
         }
     }
 
+    if msg.message.to_string() == "poke" {
+        bot.send_group_poke(msg.group_uin, msg.member_uin).await?;
+        bot.send_friend_poke(msg.member_uin).await?;
+    }
+
     if msg.message.to_string() == "img" {
-        let image = LocalImage::from_path("./test.jpg").await.unwrap();
+        let image = LocalImage::from_path("./temp.jpg")
+            .await
+            .unwrap()
+            .sub_type(1);
         if let Ok(img) = bot
             .upload_private_image(msg.member_uin, image)
             .await
@@ -170,12 +185,12 @@ async fn main() -> anyhow::Result<()> {
     #[cfg(not(feature = "opentelemetry"))]
     tracing_subscriber::fmt()
         .with_timer(LocalTime::rfc_3339())
-        .with_max_level(Level::TRACE)
+        .with_max_level(Level::DEBUG)
         .init();
     let app_info = AppInfo {
-        current_version: "3.2.32-51802".to_string(),
+        current_version: "7.0.1-52892".to_string(),
         pt_version: "2.0.0".to_string(),
-        sso_version: 19,
+        sso_version: 23,
         package_name: "com.tencent.qq".to_string(),
         apk_signature_md5: Bytes::from_static("com.tencent.qq".as_bytes()),
         sdk_info: WtLoginSdkInfo {
@@ -194,11 +209,11 @@ async fn main() -> anyhow::Result<()> {
                 | Sig::WLOGIN_DA2
                 | Sig::WLOGIN_PT4_TOKEN,
         },
-        app_id: 1600001615,
-        sub_app_id: 537376854,
-        qua: "V1_LNX_NQ_3.2.32_51802_GW_B".to_string(),
-        app_client_version: 51802,
-        protocol: Protocol::LINUX,
+        app_id: 1600001602,
+        sub_app_id: 537382844,
+        qua: "V1_MAC_NQ_7.0.1_52892_GW_B".to_string(),
+        app_client_version: 52892,
+        protocol: Protocol::MacOs,
     };
 
     #[cfg(feature = "opentelemetry")]
@@ -258,7 +273,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     let device_info =
-        load_or_init_device("device.json", || DeviceInfo::random("Linux", "", "", "Linux")).await?;
+        load_or_init_device("device.json", || DeviceInfo::random("Mac", "", "", "mac")).await?;
     let session_store = FileSessionStore::new("session.bin");
     let session = session_store.load_or_init().await?;
 
@@ -276,6 +291,9 @@ async fn main() -> anyhow::Result<()> {
         .app(app)
         .run()
         .await?;
+
+    let sessionx = bot.key_exchange().await?;
+    println!("Session X: {:?}", sessionx);
 
     if !bot.can_fast_login() {
         info!("login");

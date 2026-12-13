@@ -7,7 +7,7 @@ use koura_proto::system::v2::{SilenceState, SsoHeartBeatRequest, SsoHeartBeatRes
 use prost::Message;
 
 use crate::{
-    common::Protocol,
+    common::{Protocol, ProtocolSet},
     service::{EncryptType, Metadata, PacketEnv, RequestType, ServiceContext, ServiceRequest},
 };
 
@@ -26,29 +26,28 @@ impl ServiceRequest for SsoHeartBeatEventReq {
     const METADATA: Metadata = Metadata {
         encrypt_type: EncryptType::D2,
         request_type: RequestType::D2Auth,
-        support_protocols: Protocol::all(),
+        support_protocols: ProtocolSet::all(),
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         match env.app_info.protocol {
-            protocol if Protocol::PC.contains(protocol) => Ok(SsoHeartBeatRequest {
+            Protocol::Windows | Protocol::MacOs | Protocol::Linux => Ok(SsoHeartBeatRequest {
                 r#type: Some(1),
                 ..Default::default()
             }
             .encode_to_vec()
             .into()),
-            protocol if Protocol::ANDROID.contains(protocol) => Ok(SsoHeartBeatRequest {
-                r#type: Some(1),
-                time: Some(Timestamp::now().as_millisecond() as u64),
-                local_silence: Some(SilenceState {
-                    local_silence: Some(1),
-                }),
-                ..Default::default()
-            }
-            .encode_to_vec()
-            .into()),
-            _ => {
-                unimplemented!()
+            Protocol::AndroidPhone | Protocol::AndroidPad | Protocol::AndroidWatch => {
+                Ok(SsoHeartBeatRequest {
+                    r#type: Some(1),
+                    time: Some(Timestamp::now().as_millisecond() as u64),
+                    local_silence: Some(SilenceState {
+                        local_silence: Some(1),
+                    }),
+                    ..Default::default()
+                }
+                .encode_to_vec()
+                .into())
             }
         }
     }

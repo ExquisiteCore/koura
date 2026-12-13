@@ -4,7 +4,7 @@ use koura_proto::service::v2::SetGroupReactionRequest;
 use prost::Message;
 
 use crate::{
-    common::Protocol,
+    common::ProtocolSet,
     service::{OidbServiceRequest, PacketEnv, ServiceContext},
 };
 
@@ -69,7 +69,7 @@ impl Reaction {
 
 impl OidbServiceRequest for GroupAddReactionReq {
     type Response = GroupReactionResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         Ok(self.0.build().encode_to_vec().into())
@@ -82,7 +82,7 @@ impl OidbServiceRequest for GroupAddReactionReq {
 
 impl OidbServiceRequest for GroupRemoveReactionReq {
     type Response = GroupReactionResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         Ok(self.0.build().encode_to_vec().into())

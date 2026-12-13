@@ -4,7 +4,7 @@ use koura_proto::service::v2::{RobotUinRangeReq, RobotUinRangeResp};
 use prost::Message;
 
 use crate::{
-    common::Protocol,
+    common::ProtocolSet,
     service::{OidbServiceRequest, PacketEnv, ServiceContext},
 };
 
@@ -17,7 +17,7 @@ struct GetRobotUinRangeResp {
 
 impl OidbServiceRequest for GetRobotUinRangeReq {
     type Response = GetRobotUinRangeResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         let req = RobotUinRangeReq {

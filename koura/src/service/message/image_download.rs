@@ -4,7 +4,7 @@ use koura_proto::service::highway::v2::{DownloadExt, IndexNode, Ntv2RichMediaRes
 use prost::Message;
 
 use crate::{
-    common::{Protocol, entity::Scene},
+    common::{ProtocolSet, entity::Scene},
     message::{Image, LocalImage},
     service::{
         OidbServiceRequest, PacketEnv, ServiceContext,
@@ -33,7 +33,7 @@ pub(crate) struct ImageDownloadResp {
 
 impl OidbServiceRequest for PrivateImageDownloadReq {
     type Response = ImageDownloadResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         Ok(
@@ -53,7 +53,7 @@ impl OidbServiceRequest for PrivateImageDownloadReq {
 
 impl OidbServiceRequest for GroupImageDownloadReq {
     type Response = ImageDownloadResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         Ok(

@@ -80,9 +80,7 @@ impl ServiceContext {
     where
         S: ServiceRequest,
     {
-        if self.app_info.protocol.is_empty()
-            || !S::METADATA.support_protocols.contains(self.app_info.protocol)
-        {
+        if !S::METADATA.support_protocols.contains(self.app_info.protocol) {
             return Err(UnsupportedProtocolError {
                 command: S::COMMAND,
                 current: self.app_info.protocol,

@@ -7,7 +7,7 @@ use std::fmt::Debug;
 use async_trait::async_trait;
 use bytes::Bytes;
 pub use context::ServiceContext;
-use koura_types::{AppInfo, DeviceInfo, Protocol};
+use koura_types::{AppInfo, DeviceInfo, Protocol, ProtocolSet};
 pub use oidb::{OidbCommandMarker, OidbError, OidbServiceRequest};
 pub use sso_packet::{DecodeError, SsoPacket};
 use strum::FromRepr;
@@ -37,14 +37,14 @@ pub struct SsoError {
 pub struct UnsupportedProtocolError {
     pub command: &'static str,
     pub current: Protocol,
-    pub supported: Protocol,
+    pub supported: ProtocolSet,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Metadata {
     pub encrypt_type: EncryptType,
     pub request_type: RequestType,
-    pub support_protocols: Protocol,
+    pub support_protocols: ProtocolSet,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, FromRepr)]

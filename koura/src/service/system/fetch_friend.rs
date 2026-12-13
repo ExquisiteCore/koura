@@ -9,7 +9,7 @@ use prost::Message;
 
 use crate::{
     common::{
-        Protocol,
+        ProtocolSet,
         entity::{Friend, FriendCategory, Gender},
     },
     service::{OidbServiceRequest, PacketEnv, ServiceContext},
@@ -29,7 +29,7 @@ pub(crate) struct FetchFriendResp {
 
 impl OidbServiceRequest for FetchFriendReq {
     type Response = FetchFriendResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         let req = IncPullRequest {

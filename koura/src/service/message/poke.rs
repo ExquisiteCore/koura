@@ -4,7 +4,7 @@ use koura_proto::service::v2::Ded3ReqBody;
 use prost::Message;
 
 use crate::{
-    common::{Protocol, entity::Target},
+    common::{ProtocolSet, entity::Target},
     service::{OidbServiceRequest, PacketEnv, ServiceContext},
 };
 
@@ -15,7 +15,7 @@ struct GroupPokeResp;
 
 impl OidbServiceRequest for PokeReq {
     type Response = GroupPokeResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         let req = match self.0 {

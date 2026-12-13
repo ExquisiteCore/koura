@@ -9,7 +9,7 @@ use koura_proto::{
 use prost::Message;
 
 use crate::{
-    common::{Bot, Protocol, entity::Scene},
+    common::{Bot, ProtocolSet, entity::Scene},
     message::{Image, LocalImage, RichMediaExt},
     plugin::highway::require_bot_highway,
     service::{
@@ -40,7 +40,7 @@ pub(crate) struct ImageUploadResp {
 
 impl OidbServiceRequest for PrivateImageUploadReq {
     type Response = ImageUploadResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         Ok(build_upload_request::<LocalImage>(
@@ -59,7 +59,7 @@ impl OidbServiceRequest for PrivateImageUploadReq {
 
 impl OidbServiceRequest for GroupImageUploadReq {
     type Response = ImageUploadResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         Ok(build_upload_request::<LocalImage>(

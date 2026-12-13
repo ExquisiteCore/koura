@@ -1,5 +1,6 @@
 use bitflags::bitflags;
 use bytes::Bytes;
+use enumset::{EnumSet, EnumSetType, enum_set};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -53,17 +54,48 @@ bitflags! {
     }
 }
 
-bitflags! {
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-    pub struct Protocol: u8 {
-        const WINDOWS        = 0b0000_0001;
-        const MACOS          = 0b0000_0010;
-        const LINUX          = 0b0000_0100;
-        const ANDROID_PHONE  = 0b0000_1000;
-        const ANDROID_PAD    = 0b0001_0000;
-        const ANDROID_WATCH  = 0b0010_0000;
+#[derive(Debug, EnumSetType, Hash, Serialize, Deserialize)]
+pub enum Protocol {
+    Windows,
+    MacOs,
+    Linux,
+    Ios,
+    Ipad,
+    AndroidPhone,
+    AndroidPad,
+    AndroidWatch,
+}
 
-        const PC      = Self::WINDOWS.bits() | Self::MACOS.bits() | Self::LINUX.bits();
-        const ANDROID = Self::ANDROID_PHONE.bits() | Self::ANDROID_PAD.bits() | Self::ANDROID_WATCH.bits();
+pub type ProtocolSet = EnumSet<Protocol>;
+
+impl Protocol {
+    pub const PC: ProtocolSet = enum_set!(Self::Windows | Self::MacOs | Self::Linux);
+    pub const MOBILE: ProtocolSet =
+        enum_set!(Self::Ios | Self::Ipad | Self::AndroidPhone | Self::AndroidPad);
+
+    pub const fn is_pc(self) -> bool {
+        matches!(self, Self::Windows | Self::MacOs | Self::Linux)
+    }
+
+    pub const fn is_mobile(self) -> bool {
+        matches!(
+            self,
+            Self::Ios | Self::Ipad | Self::AndroidPhone | Self::AndroidPad
+        )
+    }
+
+    pub const fn is_android(self) -> bool {
+        matches!(
+            self,
+            Self::AndroidPhone | Self::AndroidPad | Self::AndroidWatch
+        )
+    }
+
+    pub const fn is_ios(self) -> bool {
+        matches!(self, Self::Ios | Self::Ipad)
+    }
+
+    pub const fn is_watch(self) -> bool {
+        matches!(self, Self::AndroidWatch)
     }
 }

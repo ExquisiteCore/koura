@@ -1,7 +1,7 @@
 pub use crate::{
     common::{
         App, AppInfo, Bot, BotBuilder, Context, DeviceInfo, Extensions, GenericSign, NetworkConfig,
-        Protocol, Sig, Sign, SignContext, SsoAuth, WtLoginSdkInfo,
+        Protocol, ProtocolSet, Sig, Sign, SignContext, SsoAuth, WtLoginSdkInfo, enum_set,
     },
     event::{
         BotOffline, BotOnline, Event, EventBus, GroupMessageEvent, KickEvent, OfflineReason,

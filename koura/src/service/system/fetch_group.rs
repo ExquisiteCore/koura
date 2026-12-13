@@ -7,7 +7,7 @@ use koura_proto::service::v2::{
 use prost::Message;
 
 use crate::{
-    common::{Protocol, entity::Group},
+    common::{ProtocolSet, entity::Group},
     service::{OidbServiceRequest, PacketEnv, ServiceContext},
 };
 
@@ -20,7 +20,7 @@ struct FetchGroupResp {
 
 impl OidbServiceRequest for FetchGroupReq {
     type Response = FetchGroupResp;
-    const SUPPORT_PROTOCOLS: Protocol = Protocol::all();
+    const SUPPORT_PROTOCOLS: ProtocolSet = ProtocolSet::all();
 
     fn encode(self, _env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
         let req = FetchGroupsRequest {

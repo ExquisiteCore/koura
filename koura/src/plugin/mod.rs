@@ -116,7 +116,7 @@ mod tests {
             sub_app_id: 1,
             qua: "TEST".into(),
             app_client_version: 1,
-            protocol: Protocol::MACOS,
+            protocol: Protocol::MacOs,
         }
     }
 

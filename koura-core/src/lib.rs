@@ -13,6 +13,10 @@ pub use auth::SsoAuth;
 pub use bot::{App, Bot, BotBuilder, Context};
 pub use event::{EventBus, PushContext, PushHandler, PushRouter};
 pub use extensions::Extensions;
+#[cfg(feature = "macros")]
+pub use koura_macros as macros;
+#[cfg(feature = "macros")]
+pub use koura_macros::{command, oidb_command, service_dispatch, tlv};
 pub use koura_types as types;
 pub use network::NetworkConfig;
 pub use packet::{ConnEvent, ConnState, DisconnectReason, PacketError};

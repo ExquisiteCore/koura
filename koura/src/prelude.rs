@@ -1,3 +1,6 @@
+#[cfg(feature = "macros")]
+pub use koura_macros::{command, oidb_command, service_dispatch, tlv};
+
 pub use crate::{
     common::{
         App, AppInfo, Bot, BotBuilder, Context, DeviceInfo, Extensions, GenericSign, NetworkConfig,

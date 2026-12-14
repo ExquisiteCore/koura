@@ -4,7 +4,8 @@ version = "0.1.0"
 edition.workspace = true
 
 [features]
-default = ["media-probe"]
+default = ["macros", "media-probe"]
+macros = ["koura-core/macros"]
 media-probe = ["dep:koura-media"]
 opentelemetry = ["dep:opentelemetry", "koura-core/opentelemetry"]
 

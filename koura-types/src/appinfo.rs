@@ -59,8 +59,9 @@ pub enum Protocol {
     Windows,
     MacOs,
     Linux,
-    Ios,
+    Iphone,
     Ipad,
+    AppleWatch,
     AndroidPhone,
     AndroidPad,
     AndroidWatch,
@@ -71,10 +72,12 @@ pub type ProtocolSet = EnumSet<Protocol>;
 impl Protocol {
     pub const PC: ProtocolSet = enum_set!(Self::Windows | Self::MacOs | Self::Linux);
     pub const MOBILE: ProtocolSet =
-        enum_set!(Self::Ios | Self::Ipad | Self::AndroidPhone | Self::AndroidPad);
+        enum_set!(Self::Iphone | Self::Ipad | Self::AndroidPhone | Self::AndroidPad);
     pub const ANDROID: ProtocolSet =
         enum_set!(Self::AndroidPhone | Self::AndroidPad | Self::AndroidWatch);
-    pub const IOS: ProtocolSet = enum_set!(Self::Ios | Self::Ipad);
+    pub const IOS: ProtocolSet = enum_set!(Self::Iphone | Self::Ipad | Self::AppleWatch);
+
+    pub const WATCH: ProtocolSet = enum_set!(Self::AndroidWatch | Self::AppleWatch);
 
     pub const fn is_pc(self) -> bool {
         matches!(self, Self::Windows | Self::MacOs | Self::Linux)
@@ -83,7 +86,7 @@ impl Protocol {
     pub const fn is_mobile(self) -> bool {
         matches!(
             self,
-            Self::Ios | Self::Ipad | Self::AndroidPhone | Self::AndroidPad
+            Self::Iphone | Self::Ipad | Self::AndroidPhone | Self::AndroidPad
         )
     }
 
@@ -95,10 +98,10 @@ impl Protocol {
     }
 
     pub const fn is_ios(self) -> bool {
-        matches!(self, Self::Ios | Self::Ipad)
+        matches!(self, Self::Iphone | Self::Ipad | Self::AppleWatch)
     }
 
     pub const fn is_watch(self) -> bool {
-        matches!(self, Self::AndroidWatch)
+        matches!(self, Self::AndroidWatch | Self::AppleWatch)
     }
 }

@@ -13,11 +13,8 @@ use prost::Message;
 use sha2::{Digest, Sha256};
 
 use crate::{
-    plugin::KeyExchangeSession,
-    service::{
-        ServiceContext,
-        login::{require_session_manager, require_session_manager_from_ext},
-    },
+    plugin::{KeyExchangeSession, SessionExtensionsExt},
+    service::ServiceContext,
     utils::crypto::aes::{aes_gcm_decrypt, aes_gcm_encrypt},
 };
 
@@ -46,7 +43,7 @@ impl ServiceRequest for KeyExchangeReq {
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
-        let manager = require_session_manager_from_ext(env.extensions)?;
+        let manager = env.extensions.require_session_manager()?;
         let pub_key = manager.ecdh().public_key_bytes();
         let share_key = manager.ecdh().compute_shared_secret(&SERVER_PUBLIC_KEY)?;
         let timestamp = Timestamp::now().as_second();
@@ -79,7 +76,7 @@ impl ServiceRequest for KeyExchangeReq {
     }
 
     fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response> {
-        let manager = require_session_manager_from_ext(env.extensions)?;
+        let manager = env.extensions.require_session_manager()?;
         let resp = PbKeyExchangeResponse::decode(data)?;
         let server_pub_key = resp
             .public_key
@@ -111,7 +108,7 @@ impl ServiceRequest for KeyExchangeReq {
 }
 
 pub(super) async fn key_exchange(ctx: &ServiceContext) -> anyhow::Result<KeyExchangeSession> {
-    let manager = require_session_manager(ctx)?;
+    let manager = ctx.extensions().require_session_manager()?;
     let session = ctx.send_request(KeyExchangeReq).await?;
     manager.set_key_exchange(session.clone());
     Ok(session)

@@ -7,10 +7,9 @@ use strum::FromRepr;
 
 use crate::{
     common::{Bot, Protocol},
-    plugin::session::require_bot_session_manager,
+    plugin::{SessionBotExt, SessionExtensionsExt},
     service::{
         EncryptType, Metadata, PacketEnv, RequestType, ServiceContext, ServiceRequest,
-        login::require_session_manager_from_ext,
         packet::{tlv::decode_tlv, wt_login},
     },
     utils::{
@@ -61,7 +60,7 @@ impl ServiceRequest for LoginReq {
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
-        let manager = require_session_manager_from_ext(env.extensions)?;
+        let manager = env.extensions.require_session_manager()?;
         let snapshot = manager.snapshot();
         let ecdh = manager.ecdh();
         let data = wt_login::build_oicq_09(env.app_info, env.device_info, &snapshot, ecdh);
@@ -69,7 +68,7 @@ impl ServiceRequest for LoginReq {
     }
 
     fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response> {
-        let manager = require_session_manager_from_ext(env.extensions)?;
+        let manager = env.extensions.require_session_manager()?;
         let snapshot = manager.snapshot();
         let (cmd, data) = wt_login::parse(data, &snapshot.sigs, manager.ecdh())?;
         if cmd != 0x810 {
@@ -119,7 +118,7 @@ pub(super) async fn qrcode_login(ctx: &ServiceContext) -> anyhow::Result<LoginRe
 }
 
 pub(super) async fn bot_qrcode_login(bot: &Bot) -> anyhow::Result<()> {
-    let manager = require_bot_session_manager(bot)?;
+    let manager = bot.require_session_manager()?;
     let mut resp = qrcode_login(bot.service()).await?;
 
     let bot_info_data = resp.tlvs.remove(&0x11A);

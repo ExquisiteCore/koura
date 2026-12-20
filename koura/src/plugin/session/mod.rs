@@ -12,7 +12,7 @@ pub use manager::{KeyExchangeSession, SessionManager};
 use prost::Message;
 
 use crate::{
-    common::{App, Bot, Context},
+    common::{App, Bot, Context, Extensions},
     event::{Event, KickEvent},
     plugin::{Plugin, PluginBuilder, PluginDeps, PluginValidateContext},
 };
@@ -30,11 +30,43 @@ impl Event for SessionUpdated {
     const NAME: &'static str = "session_updated";
 }
 
+/// Extension trait exposing [`SessionPlugin`] state on [`Extensions`] (e.g. `env.extensions`).
+pub trait SessionExtensionsExt {
+    fn session_manager(&self) -> Option<&Arc<SessionManager>>;
+    fn require_session_manager(&self) -> anyhow::Result<&Arc<SessionManager>>;
+    fn key_exchange_session(&self) -> Option<Arc<KeyExchangeSession>>;
+    fn require_key_exchange_session(&self) -> anyhow::Result<Arc<KeyExchangeSession>>;
+}
+
+impl SessionExtensionsExt for Extensions {
+    fn session_manager(&self) -> Option<&Arc<SessionManager>> {
+        self.get::<Arc<SessionManager>>()
+    }
+
+    fn require_session_manager(&self) -> anyhow::Result<&Arc<SessionManager>> {
+        self.session_manager()
+            .ok_or_else(|| anyhow::anyhow!("SessionPlugin is not registered"))
+    }
+
+    fn key_exchange_session(&self) -> Option<Arc<KeyExchangeSession>> {
+        self.session_manager()
+            .and_then(|manager| manager.key_exchange())
+    }
+
+    fn require_key_exchange_session(&self) -> anyhow::Result<Arc<KeyExchangeSession>> {
+        self.require_session_manager()?
+            .key_exchange()
+            .ok_or_else(|| anyhow::anyhow!("key exchange session is not initialized"))
+    }
+}
+
 /// Extension trait exposing [`SessionPlugin`] state on [`Bot`].
 pub trait SessionBotExt {
     fn session_manager(&self) -> Option<&Arc<SessionManager>>;
+    fn require_session_manager(&self) -> anyhow::Result<&Arc<SessionManager>>;
     fn session(&self) -> Option<Arc<SessionData>>;
     fn key_exchange_session(&self) -> Option<Arc<KeyExchangeSession>>;
+    fn require_key_exchange_session(&self) -> anyhow::Result<Arc<KeyExchangeSession>>;
     fn is_online(&self) -> bool;
     fn set_online(&self, online: bool, #[cfg(feature = "opentelemetry")] reason: Option<String>);
     fn can_fast_login(&self) -> bool;
@@ -42,7 +74,11 @@ pub trait SessionBotExt {
 
 impl SessionBotExt for Bot {
     fn session_manager(&self) -> Option<&Arc<SessionManager>> {
-        self.extensions().get::<Arc<SessionManager>>()
+        self.extensions().session_manager()
+    }
+
+    fn require_session_manager(&self) -> anyhow::Result<&Arc<SessionManager>> {
+        self.extensions().require_session_manager()
     }
 
     fn session(&self) -> Option<Arc<SessionData>> {
@@ -50,8 +86,11 @@ impl SessionBotExt for Bot {
     }
 
     fn key_exchange_session(&self) -> Option<Arc<KeyExchangeSession>> {
-        self.session_manager()
-            .and_then(|manager| manager.key_exchange())
+        self.extensions().key_exchange_session()
+    }
+
+    fn require_key_exchange_session(&self) -> anyhow::Result<Arc<KeyExchangeSession>> {
+        self.extensions().require_key_exchange_session()
     }
 
     fn is_online(&self) -> bool {
@@ -97,11 +136,6 @@ impl<S: Send + Sync + 'static> AppSessionExt<S> for App<S> {
     {
         self.on::<SessionUpdated, F, Fut, Err>(f)
     }
-}
-
-pub(crate) fn require_bot_session_manager(bot: &Bot) -> anyhow::Result<&Arc<SessionManager>> {
-    bot.session_manager()
-        .ok_or_else(|| anyhow::anyhow!("SessionPlugin is not registered"))
 }
 
 pub(crate) fn set_bot_desired_online(bot: &Bot, desired: bool) {

@@ -6,9 +6,9 @@ use strum::FromRepr;
 
 use crate::{
     common::{Protocol, enum_set},
+    plugin::SessionExtensionsExt,
     service::{
         EncryptType, Metadata, PacketEnv, RequestType, ServiceContext, ServiceRequest,
-        login::{require_session_manager, require_session_manager_from_ext},
         packet::{
             tlv::decode_tlv,
             wt_login::{build_trans_emp_12, build_trans_emp_31, parse, parse_code2d_packet},
@@ -51,7 +51,7 @@ impl ServiceRequest for TransEmpReq12 {
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
-        let manager = require_session_manager_from_ext(env.extensions)?;
+        let manager = env.extensions.require_session_manager()?;
         let snapshot = manager.snapshot();
         Ok(build_trans_emp_12(
             self.qr_sig.as_ref(),
@@ -62,7 +62,7 @@ impl ServiceRequest for TransEmpReq12 {
     }
 
     fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response> {
-        let manager = require_session_manager_from_ext(env.extensions)?;
+        let manager = env.extensions.require_session_manager()?;
         let snapshot = manager.snapshot();
         let (_, wtlogin_data) = parse(data, &snapshot.sigs, manager.ecdh())?;
         let (command, trans_emp_data) = parse_code2d_packet(wtlogin_data, &snapshot.sigs.st_key)?;
@@ -123,7 +123,7 @@ impl ServiceRequest for TransEmpReq31 {
     };
 
     fn encode(self, env: &PacketEnv<'_>) -> anyhow::Result<Bytes> {
-        let manager = require_session_manager_from_ext(env.extensions)?;
+        let manager = env.extensions.require_session_manager()?;
         let snapshot = manager.snapshot();
         Ok(build_trans_emp_31(
             self.unusual_sig.as_ref(),
@@ -136,7 +136,7 @@ impl ServiceRequest for TransEmpReq31 {
     }
 
     fn decode(data: Bytes, env: &PacketEnv<'_>) -> anyhow::Result<Self::Response> {
-        let manager = require_session_manager_from_ext(env.extensions)?;
+        let manager = env.extensions.require_session_manager()?;
         let snapshot = manager.snapshot();
         let (_, wtlogin_data) = parse(data, &snapshot.sigs, manager.ecdh())?;
         let (command, trans_emp_data) = parse_code2d_packet(wtlogin_data, &snapshot.sigs.st_key)?;
@@ -188,7 +188,7 @@ pub(super) async fn get_qrcode_result(
     ctx: &ServiceContext,
     qr_sig: Bytes,
 ) -> anyhow::Result<QrcodeState> {
-    let manager = require_session_manager(ctx)?;
+    let manager = ctx.extensions().require_session_manager()?;
     let resp = ctx.send_request(TransEmpReq12 { qr_sig }).await?;
 
     let state = QrcodeState::from_repr(resp.state)

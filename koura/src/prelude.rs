@@ -14,7 +14,8 @@ pub use crate::{
         AccountInfo, AppSessionExt, BotBuilderExt, CacheBotExt, CachePlugin, FileSessionStore,
         HeartbeatPlugin, HighwayBotExt, HighwayPlugin, KeyExchangeSession, MessagePlugin, Plugin,
         PluginBuilder, PluginDependencyError, PluginDeps, PluginGroup, PluginValidateContext,
-        SessionBotExt, SessionData, SessionManager, SessionPlugin, StandardPlugins, TypeKey,
+        SessionBotExt, SessionData, SessionExtensionsExt, SessionManager, SessionPlugin,
+        StandardPlugins, TypeKey,
         UidResolver,
     },
     service::{

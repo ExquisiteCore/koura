@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 use crate::{
     plugin::{KeyExchangeSession, SessionExtensionsExt},
     service::ServiceContext,
-    utils::crypto::aes::{aes_gcm_decrypt, aes_gcm_encrypt},
+    utils::crypto::aes::{AesKey, aes_gcm_decrypt, aes_gcm_encrypt},
 };
 
 const SERVER_PUBLIC_KEY: [u8; 65] = [
@@ -53,7 +53,7 @@ impl ServiceRequest for KeyExchangeReq {
             guid: Some(Bytes::copy_from_slice(env.device_info.guid.as_slice())),
         };
         let sec_data = sec_buf.encode_to_vec();
-        let enc = aes_gcm_encrypt(share_key.as_slice(), sec_data.as_slice())?;
+        let enc = aes_gcm_encrypt(&sec_data, AesKey::from_slice(&share_key)?)?;
 
         let mut verify_writer = Writer::new();
         verify_writer
@@ -63,7 +63,7 @@ impl ServiceRequest for KeyExchangeReq {
             .write_i64(timestamp);
         let verify_data = verify_writer.into_bytes();
         let hash = Sha256::digest(&verify_data);
-        let verify_hash = aes_gcm_encrypt(VERIFY_KEY.as_slice(), hash.as_slice())?;
+        let verify_hash = aes_gcm_encrypt(&hash, AesKey::Aes256(&VERIFY_KEY))?;
 
         let req = KeyExchangeRequest {
             public_key: Some(pub_key.into()),
@@ -88,7 +88,7 @@ impl ServiceRequest for KeyExchangeReq {
         let share_key = manager
             .ecdh()
             .compute_shared_secret(server_pub_key.as_ref())?;
-        let decrypted = aes_gcm_decrypt(share_key.as_slice(), encrypted_secret.as_ref())?;
+        let decrypted = aes_gcm_decrypt(&encrypted_secret, AesKey::from_slice(&share_key)?)?;
         let secret = KeyExchangeResponseSecret::decode(decrypted)?;
 
         let session_key = secret

@@ -282,3 +282,73 @@ impl LocalVideo {
         Ok(Self::from_parts(data, thumbnail, width, height, duration))
     }
 }
+
+#[cfg(all(test, feature = "video-probe"))]
+mod tests {
+    use tokio::io::AsyncReadExt;
+
+    use super::*;
+    use crate::message::ImageFormat;
+
+    /// Minimal valid 4x4 GIF89a stream synthesized in memory for deterministic FFmpeg probing.
+    fn sample_gif_bytes() -> Vec<u8> {
+        vec![
+            b'G', b'I', b'F', b'8', b'9', b'a', // Header
+            0x04, 0x00, 0x04, 0x00, // 4x4
+            0x80, 0x00, 0x00, // GCT flag=1, 2 entries
+            0xFF, 0x00, 0x00, // red
+            0x00, 0x00, 0xFF, // blue
+            0x21, 0xF9, 0x04, 0x00, 0x0A, 0x00, 0x00, 0x00, // 100ms delay
+            0x2C, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x04, 0x00, 0x00, // image desc
+            0x02, 0x05, 0x84, 0x8F, 0xA9, 0xCB, 0xED, 0x00, // LZW data
+            0x3B, // trailer
+        ]
+    }
+
+    #[tokio::test]
+    async fn video_probe_from_bytes_and_from_path_extract_metadata_and_thumbnail() {
+        let gif = sample_gif_bytes();
+
+        let mut from_bytes = LocalVideo::from_bytes(gif.clone()).await.unwrap();
+        assert_eq!(from_bytes.size, gif.len());
+        assert_eq!(from_bytes.width, 4);
+        assert_eq!(from_bytes.height, 4);
+        assert_eq!(from_bytes.thumbnail.format, ImageFormat::Jpeg);
+        assert_eq!(from_bytes.thumbnail.width, 4);
+        assert_eq!(from_bytes.thumbnail.height, 4);
+
+        let mut thumb_data = Vec::new();
+        from_bytes
+            .thumbnail
+            .stream
+            .as_mut()
+            .unwrap()
+            .read_to_end(&mut thumb_data)
+            .await
+            .unwrap();
+        assert!(thumb_data.starts_with(&[0xFF, 0xD8, 0xFF]));
+
+        let temp_path =
+            std::env::temp_dir().join(format!("koura_video_probe_test_{}.gif", std::process::id()));
+        tokio::fs::write(&temp_path, &gif).await.unwrap();
+        let res = LocalVideo::from_path(&temp_path).await;
+        let _ = tokio::fs::remove_file(&temp_path).await;
+
+        let mut from_path = res.unwrap();
+        assert_eq!(from_path.size, gif.len());
+        assert_eq!(from_path.md5, from_bytes.md5);
+        assert_eq!(from_path.sha1, from_bytes.sha1);
+        assert_eq!(from_path.width, 4);
+        assert_eq!(from_path.height, 4);
+
+        let mut read_back = Vec::new();
+        from_path
+            .stream
+            .as_mut()
+            .unwrap()
+            .read_to_end(&mut read_back)
+            .await
+            .unwrap();
+        assert_eq!(read_back, gif);
+    }
+}

@@ -3,6 +3,7 @@ mod face;
 mod image;
 mod text;
 mod utils;
+mod video;
 mod voice;
 
 use std::{collections::VecDeque, fmt::Display};
@@ -15,12 +16,12 @@ use koura_proto::{
 };
 pub use koura_types::message::{
     At, AtType, BotMessage, Element, Image, ImageFormat, MessageChain, QFace, Roshambo, SuperFace,
-    Text, Voice,
+    Text, Video, Voice,
 };
 use tracing::debug;
 
 use crate::common::entity::Scene;
-pub use crate::message::{image::LocalImage, voice::LocalVoice};
+pub use crate::message::{image::LocalImage, video::LocalVideo, voice::LocalVoice};
 
 pub(crate) trait MessageEncode: Sized + Display {
     fn encode(self, scene: &Scene) -> anyhow::Result<Vec<Elem>>;
@@ -64,6 +65,7 @@ impl MessageEncode for Element {
             Self::SuperFace(face) => face.encode(scene),
             Self::Image(image) => image.encode(scene),
             Self::Voice(voice) => voice.encode(scene),
+            Self::Video(video) => video.encode(scene),
         }
     }
 }
@@ -151,7 +153,7 @@ pub(crate) fn parse_elements(scene: &Scene, elems: Vec<Elem>) -> anyhow::Result<
         elems,
         chain,
         [At, Text, QFace, Image],
-        [QFace, SuperFace, Image, Voice]
+        [QFace, SuperFace, Image, Voice, Video]
     );
 
     Ok(chain)

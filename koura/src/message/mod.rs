@@ -21,6 +21,7 @@ pub use koura_types::message::{
 use tracing::debug;
 
 use crate::common::entity::Scene;
+pub(crate) use crate::message::video::primary_video_index;
 pub use crate::message::{image::LocalImage, video::LocalVideo, voice::LocalVoice};
 
 pub(crate) trait MessageEncode: Sized + Display {

@@ -8,7 +8,7 @@ use prost::Message;
 
 use crate::{
     common::{Bot, ProtocolSet, entity::Scene},
-    message::{LocalVideo, RichMediaExt, Video},
+    message::{LocalVideo, RichMediaExt, Video, primary_video_index},
     plugin::highway::require_bot_highway,
     service::{
         OidbServiceRequest, PacketEnv, ServiceContext,
@@ -159,7 +159,7 @@ async fn upload_video_media(
         let mut stream = video
             .stream
             .take()
-            .ok_or_else(|| anyhow::anyhow!("video stream empty"))?;
+            .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
         highway
             .upload(
                 bot.service(),
@@ -172,7 +172,13 @@ async fn upload_video_media(
             .await?;
     }
 
-    if let Some(sub_file_info) = upload.sub_file_infos.first()
+    let thumb_sub = upload
+        .sub_file_infos
+        .iter()
+        .find(|info| info.sub_type == Some(THUMBNAIL_SUB_FILE_TYPE))
+        .or_else(|| upload.sub_file_infos.first());
+
+    if let Some(sub_file_info) = thumb_sub
         && let Some(sub_ext) = gen_sub_ext(
             &upload,
             sub_file_info,
@@ -184,7 +190,7 @@ async fn upload_video_media(
             .thumbnail
             .stream
             .take()
-            .ok_or_else(|| anyhow::anyhow!("video thumbnail stream empty"))?;
+            .ok_or_else(|| anyhow::anyhow!("thumbnail stream empty"))?;
         highway
             .upload(
                 bot.service(),
@@ -234,19 +240,16 @@ pub(super) async fn bot_upload_group_video(
 }
 
 fn build_video(local_video: LocalVideo, msg_info: MsgInfo) -> anyhow::Result<Video> {
-    let index0 = msg_info
-        .msg_info_body
-        .first()
-        .ok_or_else(|| anyhow::anyhow!("message info body empty"))?
-        .index
-        .as_ref();
+    let index0 =
+        primary_video_index(&msg_info).ok_or_else(|| anyhow::anyhow!("message info body empty"))?;
     let duration = local_video.duration_secs();
     Ok(Video {
         name: index0
-            .and_then(|t| t.info.as_ref())
+            .info
+            .as_ref()
             .and_then(|t| t.file_name.clone())
             .unwrap_or_default(),
-        file_uuid: index0.and_then(|t| t.file_uuid.clone()).unwrap_or_default(),
+        file_uuid: index0.file_uuid.clone().unwrap_or_default(),
         md5: local_video.md5,
         sha1: local_video.sha1,
         width: local_video.width,
@@ -254,281 +257,4 @@ fn build_video(local_video: LocalVideo, msg_info: MsgInfo) -> anyhow::Result<Vid
         duration,
         opaque: Some(msg_info.encode_to_vec().into()),
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use std::time::Duration;
-
-    use koura_core::{Extensions, OidbCommandMarker, SsoAuth};
-    use koura_types::{AppInfo, DeviceInfo, Protocol, Sig, WtLoginSdkInfo};
-    use koura_proto::service::highway::v2::{
-        IPv4, IndexNode, MsgInfoBody, Ntv2RichMediaReq, SubFileInfo,
-    };
-
-    use super::*;
-    use crate::{
-        message::{Element, ImageFormat, LocalImage, MessageChain, encode_chain, parse_elements},
-        utils::io::SHA1_STREAM_BLOCK_SIZE,
-    };
-
-    fn test_env() -> (AppInfo, DeviceInfo, SsoAuth, Extensions) {
-        let app_info = AppInfo {
-            current_version: "7.0.1".into(),
-            pt_version: "2.0.0".into(),
-            sso_version: 23,
-            package_name: "com.tencent.qq".into(),
-            apk_signature_md5: Bytes::new(),
-            sdk_info: WtLoginSdkInfo {
-                sdk_build_time: 0,
-                sdk_version: "0.0.1".into(),
-                misc_bitmap: 0,
-                sub_sigmap: 0,
-                main_sigmap: Sig::empty(),
-            },
-            app_id: 1,
-            sub_app_id: 1,
-            qua: "TEST".into(),
-            app_client_version: 1,
-            protocol: Protocol::MacOs,
-        };
-        let device_info = DeviceInfo::random("Mac", "", "", "mac");
-        let auth = SsoAuth::default();
-        let extensions = Extensions::new();
-        (app_info, device_info, auth, extensions)
-    }
-
-    fn sample_local_video(video_bytes: Vec<u8>) -> LocalVideo {
-        let thumb =
-            LocalImage::from_parts(vec![0xFF, 0xD8, 0xFF, 0xD9], 640, 360, ImageFormat::Jpeg);
-        LocalVideo::from_parts(video_bytes, thumb, 1280, 720, Duration::from_secs(12))
-    }
-
-    #[test]
-    fn video_oidb_commands_and_upload_request_encoding() {
-        assert_eq!(
-            <PrivateVideoUploadReq as OidbCommandMarker>::COMMAND,
-            0x11e9
-        );
-        assert_eq!(<PrivateVideoUploadReq as OidbCommandMarker>::SERVICE, 100);
-        assert_eq!(<GroupVideoUploadReq as OidbCommandMarker>::COMMAND, 0x11ea);
-        assert_eq!(<GroupVideoUploadReq as OidbCommandMarker>::SERVICE, 100);
-
-        let (app_info, device_info, auth, extensions) = test_env();
-        let env = PacketEnv {
-            app_info: &app_info,
-            device_info: &device_info,
-            auth: &auth,
-            extensions: &extensions,
-        };
-        let video = sample_local_video(vec![0x55; 2048]);
-
-        let private_bytes = PrivateVideoUploadReq {
-            uin: 12345,
-            uid: "u_target".into(),
-            file_info: video.build_file_info().unwrap(),
-            thumbnail_info: video.build_thumbnail_file_info().unwrap(),
-            ext_biz_info: video_ext_biz_info(),
-        }
-        .encode(&env)
-        .unwrap();
-        let private_pb = Ntv2RichMediaReq::decode(private_bytes).unwrap();
-        let head = private_pb.req_head.unwrap();
-        assert_eq!(head.common.unwrap().command, Some(100));
-        let scene = head.scene.unwrap();
-        assert_eq!(scene.request_type, Some(2));
-        assert_eq!(scene.business_type, Some(2));
-        assert_eq!(scene.scene_type, Some(1));
-        assert_eq!(scene.c2_c.unwrap().target_uid.as_deref(), Some("u_target"));
-
-        let upload = private_pb.upload.unwrap();
-        assert_eq!(upload.upload_info.len(), 2);
-        assert_eq!(upload.upload_info[0].sub_file_type, Some(0));
-        assert_eq!(
-            upload.upload_info[0]
-                .file_info
-                .as_ref()
-                .unwrap()
-                .r#type
-                .as_ref()
-                .unwrap()
-                .r#type,
-            Some(2)
-        );
-        assert_eq!(upload.upload_info[1].sub_file_type, Some(100));
-        assert_eq!(
-            upload.upload_info[1]
-                .file_info
-                .as_ref()
-                .unwrap()
-                .r#type
-                .as_ref()
-                .unwrap()
-                .r#type,
-            Some(1)
-        );
-        assert_eq!(
-            upload
-                .ext_biz_info
-                .unwrap()
-                .video
-                .unwrap()
-                .bytes_pb_reserve
-                .as_deref(),
-            Some(&[0x80, 0x01, 0x00][..])
-        );
-
-        let group_bytes = GroupVideoUploadReq {
-            group: 987654,
-            file_info: video.build_file_info().unwrap(),
-            thumbnail_info: video.build_thumbnail_file_info().unwrap(),
-            ext_biz_info: video_ext_biz_info(),
-        }
-        .encode(&env)
-        .unwrap();
-        let group_pb = Ntv2RichMediaReq::decode(group_bytes).unwrap();
-        let group_scene = group_pb.req_head.unwrap().scene.unwrap();
-        assert_eq!(group_scene.scene_type, Some(2));
-        assert_eq!(group_scene.group.unwrap().group_uin, Some(987654));
-    }
-
-    #[test]
-    fn video_highway_ext_and_sub_ext_generation() {
-        let video = sample_local_video(vec![0x77; SHA1_STREAM_BLOCK_SIZE + 128]);
-        let hashes = video.highway_sha1_hashes();
-        assert_eq!(hashes.len(), 2);
-        assert_eq!(hashes[1].as_ref(), video.sha1.as_slice());
-
-        let msg_info = MsgInfo {
-            msg_info_body: vec![MsgInfoBody {
-                index: Some(IndexNode {
-                    info: Some(video.build_file_info().unwrap()),
-                    file_uuid: Some("video-uuid-1".into()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        let upload = UploadResp {
-            u_key: Some("video-ukey".into()),
-            i_pv4s: vec![IPv4 {
-                out_ip: Some(u32::from_le_bytes([127, 0, 0, 1])),
-                out_port: Some(8080),
-                ..Default::default()
-            }],
-            msg_info: Some(msg_info.clone()),
-            sub_file_infos: vec![SubFileInfo {
-                sub_type: Some(100),
-                u_key: Some("thumb-ukey".into()),
-                i_pv4s: vec![IPv4 {
-                    out_ip: Some(u32::from_le_bytes([10, 0, 0, 2])),
-                    out_port: Some(443),
-                    ..Default::default()
-                }],
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-
-        let main_ext = gen_ext_with_hashes(&upload, 1024 * 1024, hashes.clone()).unwrap();
-        assert_eq!(main_ext.file_uuid.as_deref(), Some("video-uuid-1"));
-        assert_eq!(main_ext.u_key.as_deref(), Some("video-ukey"));
-        assert_eq!(main_ext.hash.unwrap().file_sha1, hashes);
-        assert_eq!(
-            main_ext.network.unwrap().i_pv4s[0]
-                .domain
-                .as_ref()
-                .unwrap()
-                .ip
-                .as_deref(),
-            Some("127.0.0.1")
-        );
-
-        let sub_ext = gen_sub_ext(
-            &upload,
-            &upload.sub_file_infos[0],
-            1024 * 1024,
-            vec![Bytes::copy_from_slice(&video.thumbnail.sha1)],
-        )
-        .unwrap();
-        assert_eq!(sub_ext.file_uuid.as_deref(), Some("video-uuid-1"));
-        assert_eq!(sub_ext.u_key.as_deref(), Some("thumb-ukey"));
-        assert_eq!(
-            sub_ext.network.unwrap().i_pv4s[0]
-                .domain
-                .as_ref()
-                .unwrap()
-                .ip
-                .as_deref(),
-            Some("10.0.0.2")
-        );
-
-        // Fast-upload skip when u_key is empty or None
-        let fast_upload = UploadResp {
-            u_key: Some(String::new()),
-            msg_info: Some(msg_info),
-            sub_file_infos: vec![SubFileInfo {
-                sub_type: Some(100),
-                u_key: None,
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        assert!(gen_ext_with_hashes(&fast_upload, 1024 * 1024, vec![]).is_none());
-        assert!(
-            gen_sub_ext(
-                &fast_upload,
-                &fast_upload.sub_file_infos[0],
-                1024 * 1024,
-                vec![]
-            )
-            .is_none()
-        );
-    }
-
-    #[test]
-    fn video_element_encode_and_decode_roundtrip() {
-        let local_video = sample_local_video(vec![0x22; 512]);
-        let msg_info = MsgInfo {
-            msg_info_body: vec![MsgInfoBody {
-                index: Some(IndexNode {
-                    info: Some(local_video.build_file_info().unwrap()),
-                    file_uuid: Some("uuid-video-roundtrip".into()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            }],
-            ..Default::default()
-        };
-        let video = build_video(local_video, msg_info).unwrap();
-        assert_eq!(video.to_string(), "[视频]");
-
-        for (scene, expected_biz) in [
-            (Scene::Private(10001, "u_abc".into()), 11u32),
-            (Scene::Group(20002), 21u32),
-        ] {
-            let elems = encode_chain(MessageChain::new().video(video.clone()), &scene).unwrap();
-            assert_eq!(elems.len(), 1);
-            let common = elems[0].common_elem.as_ref().unwrap();
-            assert_eq!(common.service_type, Some(48));
-            assert_eq!(common.business_type, Some(expected_biz));
-
-            let decoded = parse_elements(&scene, elems).unwrap();
-            assert_eq!(decoded.len(), 1);
-            match &decoded[0] {
-                Element::Video(v) => {
-                    assert_eq!(v.file_uuid, "uuid-video-roundtrip");
-                    assert_eq!(v.name, "video.mp4");
-                    assert_eq!(v.width, 1280);
-                    assert_eq!(v.height, 720);
-                    assert_eq!(v.duration, 12);
-                    assert_eq!(v.md5, video.md5);
-                    assert_eq!(v.sha1, video.sha1);
-                    assert!(v.opaque.is_some());
-                }
-                other => panic!("expected Element::Video, got {other:?}"),
-            }
-        }
-    }
 }

@@ -8,7 +8,7 @@ use std::{
 use bytes::Bytes;
 use koura_proto::{
     message::v2::{CommonElem, Elem},
-    service::highway::v2::{FileInfo, FileType, MsgInfo},
+    service::highway::v2::{FileInfo, FileType, IndexNode, MsgInfo},
 };
 use koura_types::message::Video;
 use prost::Message;
@@ -22,6 +22,42 @@ use crate::{
     },
     utils::io::{AsyncStream, hash_reader_with_sha1_stream},
 };
+
+pub(crate) fn primary_video_index(msg_info: &MsgInfo) -> Option<&IndexNode> {
+    msg_info
+        .msg_info_body
+        .iter()
+        .find_map(|body| {
+            body.index
+                .as_ref()
+                .filter(|index| index.sub_type.unwrap_or_default() == 0)
+        })
+        .or_else(|| {
+            msg_info
+                .msg_info_body
+                .first()
+                .and_then(|body| body.index.as_ref())
+        })
+}
+
+#[cfg(feature = "video-probe")]
+fn inspect_video_source(
+    source: koura_media::MediaSource,
+) -> anyhow::Result<(u32, u32, Duration, LocalImage)> {
+    let inspected = koura_media::video::inspect(source).jpeg().run()?;
+    let thumbnail = LocalImage::from_parts(
+        inspected.image.data,
+        inspected.image.width,
+        inspected.image.height,
+        crate::message::ImageFormat::Jpeg,
+    );
+    Ok((
+        inspected.metadata.width,
+        inspected.metadata.height,
+        inspected.metadata.duration.unwrap_or_default(),
+        thumbnail,
+    ))
+}
 
 impl MessageEncode for Video {
     fn encode(self, scene: &Scene) -> anyhow::Result<Vec<Elem>> {
@@ -51,20 +87,7 @@ impl MessageDecodeCommonElem for Video {
         _scene: &Scene,
     ) -> anyhow::Result<Option<Self>> {
         let msg_info = MsgInfo::decode(pb_elem.as_ref())?;
-        let index_node = msg_info
-            .msg_info_body
-            .iter()
-            .find_map(|body| {
-                body.index
-                    .as_ref()
-                    .filter(|index| index.sub_type.unwrap_or_default() == 0)
-            })
-            .or_else(|| {
-                msg_info
-                    .msg_info_body
-                    .first()
-                    .and_then(|body| body.index.as_ref())
-            })
+        let index_node = primary_video_index(&msg_info)
             .ok_or_else(|| anyhow::anyhow!("video msg_info missing index node"))?;
         let FileInfo {
             file_name,
@@ -92,7 +115,7 @@ impl MessageDecodeCommonElem for Video {
     }
 }
 
-/// 本地视频，不能直接发送，需先上传换取 [`Video`]
+/// 本地视频，不能直接发送
 pub struct LocalVideo {
     pub(crate) size: usize,
     pub(crate) md5: [u8; 16],
@@ -152,8 +175,6 @@ impl LocalVideo {
         Ok(info)
     }
 
-    /// Returns the streaming SHA-1 checkpoint list (`[intermediate_1MB..., final_sha1]`)
-    /// expected by NTQQ Highway video uploads.
     pub(crate) fn highway_sha1_hashes(&self) -> Vec<Bytes> {
         let mut hashes = Vec::with_capacity(self.sha1_states.len() + 1);
         hashes.extend(self.sha1_states.iter().cloned());
@@ -219,26 +240,12 @@ impl LocalVideo {
         let path = path.as_ref().to_path_buf();
         let (file, hashes, width, height, duration, thumbnail) =
             tokio::task::spawn_blocking(move || {
-                let inspected = koura_media::video::inspect(koura_media::MediaSource::path(&path))
-                    .jpeg()
-                    .run()?;
-                let thumbnail = LocalImage::from_parts(
-                    inspected.image.data,
-                    inspected.image.width,
-                    inspected.image.height,
-                    crate::message::ImageFormat::Jpeg,
-                );
+                let (width, height, duration, thumbnail) =
+                    inspect_video_source(koura_media::MediaSource::path(&path))?;
                 let mut file = std::fs::File::open(&path)?;
                 let hashes = hash_reader_with_sha1_stream(&mut file)?;
                 file.seek(SeekFrom::Start(0))?;
-                anyhow::Ok((
-                    file,
-                    hashes,
-                    inspected.metadata.width,
-                    inspected.metadata.height,
-                    inspected.metadata.duration.unwrap_or_default(),
-                    thumbnail,
-                ))
+                anyhow::Ok((file, hashes, width, height, duration, thumbnail))
             })
             .await??;
 
@@ -260,22 +267,7 @@ impl LocalVideo {
         let data = data.into();
         let probe_bytes = data.clone();
         let (width, height, duration, thumbnail) = tokio::task::spawn_blocking(move || {
-            let inspected =
-                koura_media::video::inspect(koura_media::MediaSource::bytes(probe_bytes))
-                    .jpeg()
-                    .run()?;
-            let thumbnail = LocalImage::from_parts(
-                inspected.image.data,
-                inspected.image.width,
-                inspected.image.height,
-                crate::message::ImageFormat::Jpeg,
-            );
-            anyhow::Ok((
-                inspected.metadata.width,
-                inspected.metadata.height,
-                inspected.metadata.duration.unwrap_or_default(),
-                thumbnail,
-            ))
+            inspect_video_source(koura_media::MediaSource::bytes(probe_bytes))
         })
         .await??;
 
@@ -290,18 +282,12 @@ mod tests {
     use super::*;
     use crate::message::ImageFormat;
 
-    /// Minimal valid 4x4 GIF89a stream synthesized in memory for deterministic FFmpeg probing.
     fn sample_gif_bytes() -> Vec<u8> {
         vec![
-            b'G', b'I', b'F', b'8', b'9', b'a', // Header
-            0x04, 0x00, 0x04, 0x00, // 4x4
-            0x80, 0x00, 0x00, // GCT flag=1, 2 entries
-            0xFF, 0x00, 0x00, // red
-            0x00, 0x00, 0xFF, // blue
-            0x21, 0xF9, 0x04, 0x00, 0x0A, 0x00, 0x00, 0x00, // 100ms delay
-            0x2C, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x04, 0x00, 0x00, // image desc
-            0x02, 0x05, 0x84, 0x8F, 0xA9, 0xCB, 0xED, 0x00, // LZW data
-            0x3B, // trailer
+            b'G', b'I', b'F', b'8', b'9', b'a', 0x04, 0x00, 0x04, 0x00, 0x80, 0x00, 0x00, 0xFF,
+            0x00, 0x00, 0x00, 0x00, 0xFF, 0x21, 0xF9, 0x04, 0x00, 0x0A, 0x00, 0x00, 0x00, 0x2C,
+            0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x04, 0x00, 0x00, 0x02, 0x05, 0x84, 0x8F, 0xA9,
+            0xCB, 0xED, 0x00, 0x3B,
         ]
     }
 
@@ -311,11 +297,12 @@ mod tests {
 
         let mut from_bytes = LocalVideo::from_bytes(gif.clone()).await.unwrap();
         assert_eq!(from_bytes.size, gif.len());
-        assert_eq!(from_bytes.width, 4);
-        assert_eq!(from_bytes.height, 4);
+        assert_eq!((from_bytes.width, from_bytes.height), (4, 4));
         assert_eq!(from_bytes.thumbnail.format, ImageFormat::Jpeg);
-        assert_eq!(from_bytes.thumbnail.width, 4);
-        assert_eq!(from_bytes.thumbnail.height, 4);
+        assert_eq!(
+            (from_bytes.thumbnail.width, from_bytes.thumbnail.height),
+            (4, 4)
+        );
 
         let mut thumb_data = Vec::new();
         from_bytes
@@ -338,8 +325,7 @@ mod tests {
         assert_eq!(from_path.size, gif.len());
         assert_eq!(from_path.md5, from_bytes.md5);
         assert_eq!(from_path.sha1, from_bytes.sha1);
-        assert_eq!(from_path.width, 4);
-        assert_eq!(from_path.height, 4);
+        assert_eq!((from_path.width, from_path.height), (4, 4));
 
         let mut read_back = Vec::new();
         from_path

@@ -98,7 +98,7 @@ impl MessageDecodeCommonElem for SuperFace {
     ) -> anyhow::Result<Option<Self>> {
         let q_face = AnimatedFace::decode(pb_elem)?;
         Ok(Some(Self {
-            face_id: q_face.index.unwrap_or_default() as u32,
+            face_id: q_face.index.unwrap_or_default(),
             result_id: q_face.result_id,
             sticker_type: q_face.sticker_type,
             display: q_face.face_text,

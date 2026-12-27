@@ -51,7 +51,7 @@ pub(crate) fn build_trans_emp_31(
     let mut writer = Writer::with_capacity(1000);
     writer
         .write_u16(0)
-        .write_u32(app_info.app_id as u32)
+        .write_u32(app_info.app_id)
         .write_u64(0) // uin
         .write_bytes([]) // TGT
         .write_u8(0)
@@ -92,7 +92,7 @@ pub(crate) fn build_trans_emp_12(
     let mut writer = Writer::with_capacity(300);
     writer
         .write_u16(0)
-        .write_u32(app_info.app_id as u32)
+        .write_u32(app_info.app_id)
         .write_bytes_with_prefix(Prefix::U16, false, qr_sig)
         .write_u64(0) // uin
         .write_bytes([]) // tgt
@@ -246,7 +246,7 @@ pub(crate) fn build_code2d_packet(
     writer
         .write_u8(encrypt as u8)
         .write_u16(req_span.len() as u16)
-        .write_u32(app_info.app_id as u32)
+        .write_u32(app_info.app_id)
         .write_u32(0x72)
         .write_bytes_with_prefix(
             Prefix::U16,

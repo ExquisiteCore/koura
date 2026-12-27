@@ -280,7 +280,7 @@ impl HighwayClient {
 
         let start_idx = self.active_server.load(Ordering::Acquire) % server_count;
         let auth = service.sso_auth();
-        let app_id = service.app_info().app_id as u32;
+        let app_id = service.app_info().app_id;
         let mut last_err: Option<anyhow::Error> = None;
 
         for attempt in 0..server_count {

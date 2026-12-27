@@ -73,8 +73,8 @@ impl<'a> Tlv<'a> {
         writer
             .write_u16(0) // db buf ver
             .write_u32(5) // sso ver, dont over 7
-            .write_u32(app_info.app_id as u32)
-            .write_u32(app_info.sub_app_id as u32)
+            .write_u32(app_info.app_id)
+            .write_u32(app_info.sub_app_id)
             .write_u32(app_info.app_client_version as u32)
             .write_u32(app_info.sdk_info.main_sigmap.bits());
     }
@@ -156,7 +156,7 @@ impl<'a> Tlv<'a> {
     pub(crate) fn tlv147(&mut self) -> &mut Self {
         let app_info = self.app_info;
         writer
-            .write_u32(app_info.app_id as u32)
+            .write_u32(app_info.app_id)
             .write_str_with_prefix(Prefix::U16, false, app_info.pt_version.as_str())
             .write_bytes_with_prefix(Prefix::U16, false, app_info.apk_signature_md5.as_ref());
     }
@@ -239,8 +239,8 @@ impl<'a> TlvQrCode<'a> {
         let app_info = self.app_info;
         writer
             .write_u32(0u32)
-            .write_u32(app_info.app_id as u32)
-            .write_u32(app_info.sub_app_id as u32)
+            .write_u32(app_info.app_id)
+            .write_u32(app_info.sub_app_id)
             .write_bytes(self.device_info.guid.as_slice())
             .write_str_with_prefix(Prefix::U16, false, app_info.package_name.as_str())
             .write_str_with_prefix(Prefix::U16, false, app_info.pt_version.as_str())
@@ -276,12 +276,12 @@ impl<'a> TlvQrCode<'a> {
 
     #[tlv(0x35)]
     pub(crate) fn tlv35(&mut self) -> &mut Self {
-        writer.write_u32(self.app_info.sso_version as u32);
+        writer.write_u32(self.app_info.sso_version);
     }
 
     #[tlv(0x66)]
     pub(crate) fn tlv66(&mut self) -> &mut Self {
-        writer.write_u32(self.app_info.sso_version as u32);
+        writer.write_u32(self.app_info.sso_version);
     }
 
     #[tlv(0xd1)]

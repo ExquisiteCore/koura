@@ -119,8 +119,8 @@ impl SsoPacket {
 
         write_encrypted_frame(&mut writer, encrypt_type, auth, plain_len, |w| {
             w.write_with_prefix(Prefix::U32, true, |w| {
-                w.write_u32(self.sequence as u32)
-                    .write_u32(app_info.sub_app_id as u32)
+                w.write_i32(self.sequence)
+                    .write_u32(app_info.sub_app_id)
                     .write_u32(2052)
                     .write_bytes([
                         0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,

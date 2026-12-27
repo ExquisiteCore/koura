@@ -26,24 +26,24 @@ pub struct AccountInfo {
 /// Persistent wtlogin credentials and session tickets.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-pub(crate) struct WLoginSigs {
-    pub(crate) a2: Bytes,
-    pub(crate) a2_key: [u8; 16],
-    pub(crate) d2: Bytes,
-    pub(crate) d2_key: [u8; 16],
-    pub(crate) a1: Bytes,
-    pub(crate) a1_key: [u8; 16],
-    pub(crate) no_pic_sig: Bytes,
-    pub(crate) ksid: Bytes,
-    pub(crate) super_key: Bytes,
-    pub(crate) st_key: [u8; 16],
-    pub(crate) st_web: Bytes,
-    pub(crate) st: Bytes,
-    pub(crate) wt_session_ticket: Bytes,
-    pub(crate) wt_session_ticket_key: [u8; 16],
-    pub(crate) random_key: [u8; 16],
-    pub(crate) s_key: Bytes,
-    pub(crate) ps_key: AHashMap<String, String>,
+pub struct WLoginSigs {
+    pub a2: Bytes,
+    pub a2_key: [u8; 16],
+    pub d2: Bytes,
+    pub d2_key: [u8; 16],
+    pub a1: Bytes,
+    pub a1_key: [u8; 16],
+    pub no_pic_sig: Bytes,
+    pub ksid: Bytes,
+    pub super_key: Bytes,
+    pub st_key: [u8; 16],
+    pub st_web: Bytes,
+    pub st: Bytes,
+    pub wt_session_ticket: Bytes,
+    pub wt_session_ticket_key: [u8; 16],
+    pub random_key: [u8; 16],
+    pub s_key: Bytes,
+    pub ps_key: AHashMap<String, String>,
 }
 
 /// Pure, value-semantics snapshot of persistent session state.
@@ -54,7 +54,7 @@ pub(crate) struct WLoginSigs {
 #[serde(default)]
 pub struct SessionData {
     pub account: AccountInfo,
-    pub(crate) sigs: WLoginSigs,
+    pub sigs: WLoginSigs,
 }
 
 impl SessionData {

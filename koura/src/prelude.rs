@@ -15,8 +15,7 @@ pub use crate::{
         HeartbeatPlugin, HighwayBotExt, HighwayPlugin, KeyExchangeSession, MessagePlugin, Plugin,
         PluginBuilder, PluginDependencyError, PluginDeps, PluginGroup, PluginValidateContext,
         SessionBotExt, SessionData, SessionExtensionsExt, SessionManager, SessionPlugin,
-        StandardPlugins, TypeKey,
-        UidResolver,
+        StandardPlugins, TypeKey, UidResolver, WLoginSigs,
     },
     service::{
         CommandMarker, DispatchRequest, LoginBotExt, LoginServiceExt, MessageBotExt,

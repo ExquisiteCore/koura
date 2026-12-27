@@ -18,7 +18,7 @@ pub use koura_core::plugin::{
 pub use message::MessagePlugin;
 pub use session::{
     AccountInfo, AppSessionExt, FileSessionStore, KeyExchangeSession, SessionBotExt, SessionData,
-    SessionExtensionsExt, SessionManager, SessionPlugin, SessionUpdated,
+    SessionExtensionsExt, SessionManager, SessionPlugin, SessionUpdated, WLoginSigs,
 };
 
 use crate::common::BotBuilder;

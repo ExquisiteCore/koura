@@ -4,8 +4,7 @@ mod manager;
 
 use std::{fmt::Debug, future::Future, sync::Arc};
 
-pub(crate) use data::WLoginSigs;
-pub use data::{AccountInfo, SessionData};
+pub use data::{AccountInfo, SessionData, WLoginSigs};
 pub use file::FileSessionStore;
 use koura_proto::service::v2::KickNtReq;
 pub use manager::{KeyExchangeSession, SessionManager};

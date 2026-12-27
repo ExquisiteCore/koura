@@ -371,8 +371,8 @@ pub struct DownloadSafeReq {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct UploadKeyRenewalReq {
-    #[prost(string, optional, tag="1")]
-    pub old_u_key: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bytes="bytes", optional, tag="1")]
+    pub old_ukey: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(uint32, optional, tag="2")]
     pub sub_type: ::core::option::Option<u32>,
 }
@@ -490,9 +490,9 @@ pub struct DownloadInfo {
     #[prost(uint32, optional, tag="3")]
     pub https_port: ::core::option::Option<u32>,
     #[prost(message, repeated, tag="4")]
-    pub i_pv4s: ::prost::alloc::vec::Vec<IPv4>,
+    pub ipv4s: ::prost::alloc::vec::Vec<IPv4>,
     #[prost(message, repeated, tag="5")]
-    pub i_pv6s: ::prost::alloc::vec::Vec<IPv6>,
+    pub ipv6s: ::prost::alloc::vec::Vec<IPv6>,
     #[prost(message, optional, tag="6")]
     pub pic_url_ext_info: ::core::option::Option<PicUrlExtInfo>,
     #[prost(message, optional, tag="7")]
@@ -526,14 +526,14 @@ pub struct IPv6 {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UploadResp {
-    #[prost(string, optional, tag="1")]
-    pub u_key: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bytes="bytes", optional, tag="1")]
+    pub ukey: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(uint32, optional, tag="2")]
-    pub u_key_ttl_second: ::core::option::Option<u32>,
+    pub ukey_ttl_second: ::core::option::Option<u32>,
     #[prost(message, repeated, tag="3")]
-    pub i_pv4s: ::prost::alloc::vec::Vec<IPv4>,
+    pub ipv4s: ::prost::alloc::vec::Vec<IPv4>,
     #[prost(message, repeated, tag="4")]
-    pub i_pv6s: ::prost::alloc::vec::Vec<IPv6>,
+    pub ipv6s: ::prost::alloc::vec::Vec<IPv6>,
     #[prost(uint64, optional, tag="5")]
     pub msg_seq: ::core::option::Option<u64>,
     #[prost(message, optional, tag="6")]
@@ -576,22 +576,22 @@ pub struct RichMediaStorageTransInfo {
 pub struct SubFileInfo {
     #[prost(uint32, optional, tag="1")]
     pub sub_type: ::core::option::Option<u32>,
-    #[prost(string, optional, tag="2")]
-    pub u_key: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bytes="bytes", optional, tag="2")]
+    pub ukey: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(uint32, optional, tag="3")]
-    pub u_key_ttl_second: ::core::option::Option<u32>,
+    pub ukey_ttl_second: ::core::option::Option<u32>,
     #[prost(message, repeated, tag="4")]
-    pub i_pv4s: ::prost::alloc::vec::Vec<IPv4>,
+    pub ipv4s: ::prost::alloc::vec::Vec<IPv4>,
     #[prost(message, repeated, tag="5")]
-    pub i_pv6s: ::prost::alloc::vec::Vec<IPv6>,
+    pub ipv6s: ::prost::alloc::vec::Vec<IPv6>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DownloadSafeResp {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct UploadKeyRenewalResp {
-    #[prost(string, optional, tag="1")]
-    pub ukey: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bytes="bytes", optional, tag="1")]
+    pub ukey: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(uint64, optional, tag="2")]
     pub ukey_ttl_sec: ::core::option::Option<u64>,
 }
@@ -634,8 +634,8 @@ pub struct RKeyInfo {
 pub struct Ntv2RichMediaHighwayExt {
     #[prost(string, optional, tag="1")]
     pub file_uuid: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag="2")]
-    pub u_key: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bytes="bytes", optional, tag="2")]
+    pub ukey: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(message, optional, tag="5")]
     pub network: ::core::option::Option<NtHighwayNetwork>,
     #[prost(message, repeated, tag="6")]
@@ -653,7 +653,7 @@ pub struct NtHighwayHash {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct NtHighwayNetwork {
     #[prost(message, repeated, tag="1")]
-    pub i_pv4s: ::prost::alloc::vec::Vec<NtHighwayIPv4>,
+    pub ipv4s: ::prost::alloc::vec::Vec<NtHighwayIPv4>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NtHighwayIPv4 {

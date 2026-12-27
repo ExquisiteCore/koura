@@ -11,10 +11,10 @@ use prost::Message;
 use crate::{
     common::{Bot, ProtocolSet, entity::Scene},
     message::{Image, LocalImage, RichMediaExt},
-    plugin::highway::require_bot_highway,
+    plugin::slice_upload,
     service::{
         OidbServiceRequest, PacketEnv, ServiceContext,
-        packet::nt_v2_richmedia::{build_upload_request, gen_ext},
+        packet::nt_v2_richmedia::build_upload_request,
     },
 };
 
@@ -155,26 +155,14 @@ pub(super) async fn bot_upload_private_image(
     uin: i64,
     mut image: LocalImage,
 ) -> anyhow::Result<Image> {
-    let highway = require_bot_highway(bot)?;
     let uid = bot.resolve_uid_required(uin)?.to_string();
-    let upload_resp = upload_private_image(bot.service(), uin, uid, &image).await?;
+    let mut upload_resp = upload_private_image(bot.service(), uin, uid, &image).await?;
     let mut stream = image
         .stream
         .take()
         .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
 
-    if let Some(ext) = gen_ext(&upload_resp.upload, highway.block_size() as u32) {
-        highway
-            .upload(
-                bot.service(),
-                1003,
-                &mut stream,
-                image.size,
-                image.md5,
-                Some(ext.encode_to_vec().into()),
-            )
-            .await?;
-    }
+    slice_upload::upload(&mut stream, image.size, &mut upload_resp.upload).await?;
 
     build_image(image, upload_resp.upload.msg_info.unwrap_or_default())
 }
@@ -184,25 +172,13 @@ pub(super) async fn bot_upload_group_image(
     group: i64,
     mut image: LocalImage,
 ) -> anyhow::Result<Image> {
-    let highway = require_bot_highway(bot)?;
-    let upload_resp = upload_group_image(bot.service(), group, &image).await?;
+    let mut upload_resp = upload_group_image(bot.service(), group, &image).await?;
     let mut stream = image
         .stream
         .take()
         .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
 
-    if let Some(ext) = gen_ext(&upload_resp.upload, highway.block_size() as u32) {
-        highway
-            .upload(
-                bot.service(),
-                1004,
-                &mut stream,
-                image.size,
-                image.md5,
-                Some(ext.encode_to_vec().into()),
-            )
-            .await?;
-    }
+    slice_upload::upload(&mut stream, image.size, &mut upload_resp.upload).await?;
 
     build_image(image, upload_resp.upload.msg_info.unwrap_or_default())
 }

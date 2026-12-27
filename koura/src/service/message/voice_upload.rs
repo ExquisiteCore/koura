@@ -8,10 +8,9 @@ use prost::Message;
 use crate::{
     common::{Bot, ProtocolSet, entity::Scene},
     message::{LocalVoice, RichMediaExt, Voice},
-    plugin::highway::require_bot_highway,
+    plugin::slice_upload,
     service::{
-        OidbServiceRequest, PacketEnv, ServiceContext,
-        packet::nt_v2_richmedia::{build_upload_request, gen_ext},
+        OidbServiceRequest, PacketEnv, ServiceContext, packet::nt_v2_richmedia::build_upload_request,
     },
 };
 
@@ -144,26 +143,14 @@ pub(super) async fn bot_upload_private_voice(
     uin: i64,
     mut voice: LocalVoice,
 ) -> anyhow::Result<Voice> {
-    let highway = require_bot_highway(bot)?;
     let uid = bot.resolve_uid_required(uin)?.to_string();
-    let upload_resp = upload_private_voice(bot.service(), uin, uid, &voice).await?;
+    let mut upload_resp = upload_private_voice(bot.service(), uin, uid, &voice).await?;
     let mut stream = voice
         .stream
         .take()
         .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
 
-    if let Some(ext) = gen_ext(&upload_resp.upload, highway.block_size() as u32) {
-        highway
-            .upload(
-                bot.service(),
-                1007,
-                &mut stream,
-                voice.size,
-                voice.md5,
-                Some(ext.encode_to_vec().into()),
-            )
-            .await?;
-    }
+    slice_upload::upload(&mut stream, voice.size, &mut upload_resp.upload).await?;
 
     Ok(build_voice(
         voice,
@@ -176,25 +163,13 @@ pub(super) async fn bot_upload_group_voice(
     group: i64,
     mut voice: LocalVoice,
 ) -> anyhow::Result<Voice> {
-    let highway = require_bot_highway(bot)?;
-    let upload_resp = upload_group_voice(bot.service(), group, &voice).await?;
+    let mut upload_resp = upload_group_voice(bot.service(), group, &voice).await?;
     let mut stream = voice
         .stream
         .take()
         .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
 
-    if let Some(ext) = gen_ext(&upload_resp.upload, highway.block_size() as u32) {
-        highway
-            .upload(
-                bot.service(),
-                1008,
-                &mut stream,
-                voice.size,
-                voice.md5,
-                Some(ext.encode_to_vec().into()),
-            )
-            .await?;
-    }
+    slice_upload::upload(&mut stream, voice.size, &mut upload_resp.upload).await?;
 
     Ok(build_voice(
         voice,

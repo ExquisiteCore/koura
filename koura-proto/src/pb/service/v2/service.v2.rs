@@ -833,8 +833,8 @@ pub mod oidb {
     pub struct OidbProperty {
         #[prost(string, optional, tag="1")]
         pub key: ::core::option::Option<::prost::alloc::string::String>,
-        #[prost(string, optional, tag="2")]
-        pub value: ::core::option::Option<::prost::alloc::string::String>,
+        #[prost(bytes="bytes", optional, tag="2")]
+        pub value: ::core::option::Option<::prost::bytes::Bytes>,
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2095,24 +2095,24 @@ pub struct SetGroupReactionResponse {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReqBody {
     #[prost(uint32, optional, tag="1")]
-    pub field1: ::core::option::Option<u32>,
+    pub cmd: ::core::option::Option<u32>,
     #[prost(uint32, optional, tag="2")]
-    pub app_id: ::core::option::Option<u32>,
+    pub appid: ::core::option::Option<u32>,
     #[prost(uint64, optional, tag="3")]
-    pub upload_id: ::core::option::Option<u64>,
+    pub seq: ::core::option::Option<u64>,
     #[prost(message, optional, tag="107")]
-    pub slice_upload: ::core::option::Option<SliceUploadReq>,
+    pub upload_req: ::core::option::Option<SliceUploadReq>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SliceUploadReq {
     #[prost(string, optional, tag="1")]
     pub file_uuid: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag="2")]
-    pub u_key: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bytes="bytes", optional, tag="2")]
+    pub ukey: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(uint64, optional, tag="3")]
-    pub range_start: ::core::option::Option<u64>,
+    pub start_pos: ::core::option::Option<u64>,
     #[prost(uint64, optional, tag="4")]
-    pub range_end: ::core::option::Option<u64>,
+    pub end_pos: ::core::option::Option<u64>,
     #[prost(bytes="bytes", optional, tag="5")]
     pub range_sha1: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(message, optional, tag="6")]
@@ -2120,9 +2120,9 @@ pub struct SliceUploadReq {
     #[prost(bytes="bytes", optional, tag="7")]
     pub file_range_data: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(uint32, optional, tag="100")]
-    pub storage_ext_type: ::core::option::Option<u32>,
+    pub extend_type: ::core::option::Option<u32>,
     #[prost(bytes="bytes", optional, tag="101")]
-    pub storage_ext_value: ::core::option::Option<::prost::bytes::Bytes>,
+    pub extend_info: ::core::option::Option<::prost::bytes::Bytes>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CumulateSha1 {
@@ -2132,15 +2132,15 @@ pub struct CumulateSha1 {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RspBody {
     #[prost(uint32, optional, tag="1")]
-    pub field1: ::core::option::Option<u32>,
+    pub cmd: ::core::option::Option<u32>,
     #[prost(uint32, optional, tag="2")]
-    pub app_id: ::core::option::Option<u32>,
+    pub appid: ::core::option::Option<u32>,
     #[prost(uint64, optional, tag="3")]
-    pub upload_id: ::core::option::Option<u64>,
+    pub seq: ::core::option::Option<u64>,
     #[prost(int32, optional, tag="4")]
     pub error_code: ::core::option::Option<i32>,
     #[prost(string, optional, tag="5")]
-    pub error_message: ::core::option::Option<::prost::alloc::string::String>,
+    pub error_msg: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, optional, tag="6")]
     pub retryable: ::core::option::Option<bool>,
     #[prost(uint32, optional, tag="7")]
@@ -2148,18 +2148,18 @@ pub struct RspBody {
     #[prost(uint64, optional, tag="8")]
     pub retry_gap_ms: ::core::option::Option<u64>,
     #[prost(message, optional, tag="107")]
-    pub slice_upload: ::core::option::Option<SliceUploadRsp>,
+    pub upload_rsp: ::core::option::Option<SliceUploadRsp>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SliceUploadRsp {
     #[prost(string, optional, tag="1")]
-    pub field1: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag="2")]
-    pub field2: ::core::option::Option<::prost::alloc::string::String>,
+    pub file_uuid: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bytes="bytes", optional, tag="2")]
+    pub ukey: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(uint64, optional, tag="3")]
-    pub field3: ::core::option::Option<u64>,
+    pub next_offset: ::core::option::Option<u64>,
     #[prost(uint64, optional, tag="4")]
-    pub field4: ::core::option::Option<u64>,
+    pub file_size: ::core::option::Option<u64>,
     #[prost(bytes="bytes", optional, tag="5")]
     pub slice_bitmap: ::core::option::Option<::prost::bytes::Bytes>,
     #[prost(float, optional, tag="6")]
@@ -2167,11 +2167,11 @@ pub struct SliceUploadRsp {
     #[prost(string, optional, tag="7")]
     pub new_u_key: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, optional, tag="8")]
-    pub u_key_changed: ::core::option::Option<bool>,
+    pub is_ukey_changed: ::core::option::Option<bool>,
     #[prost(uint32, optional, tag="100")]
-    pub storage_ext_type: ::core::option::Option<u32>,
+    pub extend_type: ::core::option::Option<u32>,
     #[prost(bytes="bytes", optional, tag="101")]
-    pub storage_ext_value: ::core::option::Option<::prost::bytes::Bytes>,
+    pub extend_info: ::core::option::Option<::prost::bytes::Bytes>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct KickNtReq {

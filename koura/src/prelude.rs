@@ -12,7 +12,7 @@ pub use crate::{
     },
     plugin::{
         AccountInfo, AppSessionExt, BotBuilderExt, CacheBotExt, CachePlugin, FileSessionStore,
-        HeartbeatPlugin, HighwayBotExt, HighwayPlugin, KeyExchangeSession, MessagePlugin, Plugin,
+        HeartbeatPlugin, KeyExchangeSession, MessagePlugin, Plugin,
         PluginBuilder, PluginDependencyError, PluginDeps, PluginGroup, PluginValidateContext,
         SessionBotExt, SessionData, SessionExtensionsExt, SessionManager, SessionPlugin,
         StandardPlugins, TypeKey, UidResolver, WLoginSigs,

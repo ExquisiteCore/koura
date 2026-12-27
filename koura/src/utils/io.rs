@@ -1,3 +1,4 @@
+use bytes::Bytes;
 use digest::{Digest, common::hazmat::SerializableState};
 use sha1::Sha1;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeek};
@@ -5,6 +6,9 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeek};
 pub trait AsyncReadSeek: AsyncRead + AsyncSeek + Send + Unpin {}
 impl<T: AsyncRead + AsyncSeek + Send + Unpin> AsyncReadSeek for T {}
 pub type AsyncStream = Box<dyn AsyncReadSeek + Send + Sync>;
+
+/// Default piece size (1 MiB) for cumulative SHA-1 state computation.
+pub const SHA1_STATE_PIECE_SIZE: usize = 1 << 20;
 
 #[macro_export]
 macro_rules! stream_hash {
@@ -27,29 +31,45 @@ macro_rules! stream_hash {
     }};
 }
 
-pub async fn sha1_stream<R: AsyncRead + Unpin>(
+/// Extracts the 20-byte little-endian SHA-1 intermediate compression state from `hasher`.
+pub fn sha1_state(hasher: &Sha1) -> [u8; 20] {
+    let mut state = [0u8; 20];
+    state.copy_from_slice(&hasher.serialize()[..20]);
+    state
+}
+
+/// Computes cumulative little-endian SHA-1 compression states at each `piece_size` boundary
+/// before EOF, followed by the final standard SHA-1 digest of the entire stream.
+pub async fn compute_sha1_states<R: AsyncRead + Unpin>(
     stream: &mut R,
-) -> anyhow::Result<(Vec<Vec<u8>>, [u8; 20])> {
-    const BLOCK_SIZE: usize = 1024 * 1024;
-    let mut sha1_hasher = Sha1::new();
-    let mut sha1_states: Vec<Vec<u8>> = Vec::new();
-    let mut buffer = Vec::with_capacity(BLOCK_SIZE);
+    piece_size: usize,
+) -> anyhow::Result<Vec<Bytes>> {
+    let piece_size = piece_size.max(1);
+    let mut hasher = Sha1::new();
+    let mut states = Vec::new();
+    let mut buffer = Vec::new();
+    let mut has_full_piece = false;
+
     loop {
         buffer.clear();
         let n = stream
-            .take(BLOCK_SIZE as u64)
+            .take(piece_size as u64)
             .read_to_end(&mut buffer)
             .await?;
         if n == 0 {
             break;
         }
-        sha1_hasher.update(&buffer);
-        if n == BLOCK_SIZE {
-            sha1_states.push(sha1_hasher.serialize()[..20].to_vec());
-        } else {
+        // Only emit the previous boundary's intermediate state when more data follows.
+        if has_full_piece {
+            states.push(Bytes::copy_from_slice(&sha1_state(&hasher)));
+        }
+        hasher.update(&buffer);
+        if n < piece_size {
             break;
         }
+        has_full_piece = true;
     }
-    let final_hash = sha1_hasher.finalize().into();
-    Ok((sha1_states, final_hash))
+
+    states.push(Bytes::copy_from_slice(hasher.finalize().as_slice()));
+    Ok(states)
 }

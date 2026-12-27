@@ -1,16 +1,11 @@
 pub mod cache;
 pub mod heartbeat;
-pub mod highway;
 pub mod message;
 pub mod session;
+pub mod slice_upload;
 
 pub use cache::{Cache, CacheBotExt, CachePlugin, FriendCache, GroupCache};
 pub use heartbeat::HeartbeatPlugin;
-pub use highway::{
-    DEFAULT_BLOCK_SIZE, DEFAULT_MAX_UPLOAD_CONCURRENCY, DEFAULT_SERVICE_TYPE, DEFAULT_TICKET_TTL,
-    HighwayBotExt, HighwayClient, HighwayConfig, HighwayFrame, HighwayPlugin, HighwayTransport,
-    HighwayTransportError, HighwayUploadTarget, HttpHighwayTransport,
-};
 pub use koura_core::plugin::{
     Plugin, PluginBuilder, PluginDependencyError, PluginDeps, PluginGroup, PluginGroupBuilder,
     PluginValidateContext, TypeKey, UidResolver,
@@ -24,7 +19,7 @@ pub use session::{
 use crate::common::BotBuilder;
 
 /// Standard battery-included plugins for an NTQQ [`Bot`](crate::common::Bot):
-/// `SessionPlugin`, `CachePlugin`, `HighwayPlugin`, `MessagePlugin`, and `HeartbeatPlugin`.
+/// `SessionPlugin`, `CachePlugin`, `MessagePlugin`, and `HeartbeatPlugin`.
 pub struct StandardPlugins {
     builder: PluginGroupBuilder,
 }
@@ -40,7 +35,6 @@ impl StandardPlugins {
         let builder = PluginGroupBuilder::new()
             .set(SessionPlugin::default())
             .set(CachePlugin)
-            .set(HighwayPlugin::default())
             .set(MessagePlugin)
             .set(HeartbeatPlugin::default());
         Self { builder }

@@ -1,10 +1,6 @@
-use std::net::Ipv4Addr;
-
-use bytes::Bytes;
 use koura_proto::service::highway::v2::{
     C2cUserInfo, ClientMeta, CommonHead, DownloadExt, DownloadReq, ExtBizInfo, FileInfo, GroupInfo,
-    IndexNode, MultiMediaReqHead, NtHighwayDomain, NtHighwayHash, NtHighwayIPv4, NtHighwayNetwork,
-    Ntv2RichMediaHighwayExt, Ntv2RichMediaReq, SceneInfo, UploadInfo, UploadReq, UploadResp,
+    IndexNode, MultiMediaReqHead, Ntv2RichMediaReq, SceneInfo, UploadInfo, UploadReq,
 };
 
 use crate::{common::entity::Scene, message::RichMedia};
@@ -85,41 +81,4 @@ pub(crate) fn build_scene_info(scene: Scene, request_type: u32, business_type: u
         }
     };
     scene_info
-}
-
-pub(crate) fn gen_ext(
-    upload_resp: &UploadResp,
-    block_size: u32,
-) -> Option<Ntv2RichMediaHighwayExt> {
-    let ukey = upload_resp.u_key.clone()?;
-    let msg_info = upload_resp.msg_info.as_ref()?;
-    let index = msg_info.msg_info_body.first()?.index.as_ref()?;
-    let sha1_hex = index.info.as_ref()?.file_sha1();
-    let sha1: Bytes = hex::decode(sha1_hex).ok()?.into();
-
-    Some(Ntv2RichMediaHighwayExt {
-        file_uuid: index.file_uuid.clone(),
-        u_key: Some(ukey),
-        network: Some(NtHighwayNetwork {
-            i_pv4s: upload_resp
-                .i_pv4s
-                .iter()
-                .filter_map(|x| {
-                    let ip = Ipv4Addr::from(x.out_ip?.to_le_bytes()).to_string();
-                    Some(NtHighwayIPv4 {
-                        domain: Some(NtHighwayDomain {
-                            is_enable: Some(true),
-                            ip: Some(ip),
-                        }),
-                        port: x.out_port,
-                    })
-                })
-                .collect(),
-        }),
-        msg_info_body: msg_info.msg_info_body.clone(),
-        block_size: Some(block_size),
-        hash: Some(NtHighwayHash {
-            file_sha1: vec![sha1],
-        }),
-    })
 }

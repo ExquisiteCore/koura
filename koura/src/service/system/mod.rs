@@ -4,13 +4,11 @@ mod fetch_group;
 mod fetch_member;
 mod get_robot_uin_range;
 mod group_reaction;
-pub(crate) mod highway_session;
 pub(crate) mod sso_heartbeat;
 
 use std::{future::Future, time::Duration};
 
 pub use group_reaction::Reaction;
-pub use highway_session::HighwaySessionResp;
 
 use crate::{
     common::{
@@ -23,7 +21,6 @@ use crate::{
 pub trait SystemServiceExt {
     fn heart_beat(&self) -> impl Future<Output = anyhow::Result<()>> + Send;
     fn sso_heartbeat(&self) -> impl Future<Output = anyhow::Result<Duration>> + Send;
-    fn get_highway_ticket(&self) -> impl Future<Output = anyhow::Result<HighwaySessionResp>> + Send;
     fn fetch_friends(
         &self,
     ) -> impl Future<Output = anyhow::Result<(Vec<Friend>, Vec<FriendCategory>)>> + Send;
@@ -54,10 +51,6 @@ impl SystemServiceExt for ServiceContext {
 
     async fn sso_heartbeat(&self) -> anyhow::Result<Duration> {
         sso_heartbeat::sso_heartbeat(self).await
-    }
-
-    async fn get_highway_ticket(&self) -> anyhow::Result<HighwaySessionResp> {
-        highway_session::get_highway_ticket(self).await
     }
 
     async fn fetch_friends(&self) -> anyhow::Result<(Vec<Friend>, Vec<FriendCategory>)> {

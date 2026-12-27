@@ -40,6 +40,8 @@ pub(crate) struct TransEmpResp12 {
     pub(crate) a1: Bytes,
     pub(crate) a1_key: [u8; 16],
     pub(crate) no_pic_sig: Bytes,
+    #[allow(unused)]
+    pub(crate) one_click_succeed_sig: Bytes,
 }
 
 impl ServiceRequest for TransEmpReq12 {
@@ -91,6 +93,7 @@ impl ServiceRequest for TransEmpReq12 {
                 a1: tlvs.remove(&0x18).unwrap_or_default(),
                 a1_key: tlvs.remove(&0x1E).unwrap_or_default().as_ref().try_into()?,
                 no_pic_sig: tlvs.remove(&0x19).unwrap_or_default(),
+                one_click_succeed_sig: tlvs.remove(&0x3F).unwrap_or_default(),
             }
         };
         Ok(resp)

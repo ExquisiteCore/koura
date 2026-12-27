@@ -68,12 +68,12 @@ pub struct SliceUploadResult {
 
 /// Uploads the primary file (`subtype == 0`) negotiated in `upload_resp` using [`HttpTransport`].
 ///
-/// If the server indicates rapid upload (missing/empty `u_key`), this returns immediately with
-/// `skipped = true`. If the server renews the `u_key` during upload, `upload_resp` is updated.
+/// If the server indicates rapid upload (missing/empty `ukey`), this returns immediately with
+/// `skipped = true`. Any server-renewed `ukey` is returned in [`SliceUploadResult::ukey`].
 pub async fn upload<R: AsyncRead + AsyncSeek + Unpin>(
     data_stream: &mut R,
     file_size: usize,
-    upload_resp: &mut UploadResp,
+    upload_resp: &UploadResp,
 ) -> anyhow::Result<SliceUploadResult> {
     upload_subfile(data_stream, file_size, upload_resp, 0).await
 }
@@ -82,7 +82,7 @@ pub async fn upload<R: AsyncRead + AsyncSeek + Unpin>(
 pub async fn upload_subfile<R: AsyncRead + AsyncSeek + Unpin>(
     data_stream: &mut R,
     file_size: usize,
-    upload_resp: &mut UploadResp,
+    upload_resp: &UploadResp,
     subtype: u32,
 ) -> anyhow::Result<SliceUploadResult> {
     upload_subfile_with_transport::<HttpTransport, _>(
@@ -99,7 +99,7 @@ pub async fn upload_subfile<R: AsyncRead + AsyncSeek + Unpin>(
 pub async fn upload_subfile_with_transport<T: Transport, R: AsyncRead + AsyncSeek + Unpin>(
     data_stream: &mut R,
     file_size: usize,
-    upload_resp: &mut UploadResp,
+    upload_resp: &UploadResp,
     subtype: u32,
     request_timeout: Duration,
 ) -> anyhow::Result<SliceUploadResult> {
@@ -137,12 +137,8 @@ pub async fn upload_subfile_with_transport<T: Transport, R: AsyncRead + AsyncSee
     );
 
     let transport = T::connect(&prepared.config.endpoint()).await?;
-    let result =
-        upload_with_connected_transport(&transport, &prepared.config, meta, data_stream, file_size)
-            .await?;
-
-    apply_renewed_ukey(upload_resp, subtype, result.ukey.clone());
-    Ok(result)
+    upload_with_connected_transport(&transport, &prepared.config, meta, data_stream, file_size)
+        .await
 }
 
 /// Executes the three-phase slice upload protocol over an already-connected [`Transport`]:
@@ -453,16 +449,4 @@ fn resolve_endpoint(ipv4s: &[IPv4], ipv6s: &[IPv6], port: u16) -> anyhow::Result
     }
 
     bail!("sliceupload: negotiation has no valid upload IP")
-}
-
-fn apply_renewed_ukey(upload_resp: &mut UploadResp, subtype: u32, ukey: Bytes) {
-    if subtype == 0 {
-        upload_resp.ukey = Some(ukey);
-    } else if let Some(sub) = upload_resp
-        .sub_file_infos
-        .iter_mut()
-        .find(|s| s.sub_type == Some(subtype))
-    {
-        sub.ukey = Some(ukey);
-    }
 }

@@ -156,13 +156,13 @@ pub(super) async fn bot_upload_private_image(
     mut image: LocalImage,
 ) -> anyhow::Result<Image> {
     let uid = bot.resolve_uid_required(uin)?.to_string();
-    let mut upload_resp = upload_private_image(bot.service(), uin, uid, &image).await?;
+    let upload_resp = upload_private_image(bot.service(), uin, uid, &image).await?;
     let mut stream = image
         .stream
         .take()
         .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
 
-    slice_upload::upload(&mut stream, image.size, &mut upload_resp.upload).await?;
+    slice_upload::upload(&mut stream, image.size, &upload_resp.upload).await?;
 
     build_image(image, upload_resp.upload.msg_info.unwrap_or_default())
 }
@@ -172,13 +172,13 @@ pub(super) async fn bot_upload_group_image(
     group: i64,
     mut image: LocalImage,
 ) -> anyhow::Result<Image> {
-    let mut upload_resp = upload_group_image(bot.service(), group, &image).await?;
+    let upload_resp = upload_group_image(bot.service(), group, &image).await?;
     let mut stream = image
         .stream
         .take()
         .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
 
-    slice_upload::upload(&mut stream, image.size, &mut upload_resp.upload).await?;
+    slice_upload::upload(&mut stream, image.size, &upload_resp.upload).await?;
 
     build_image(image, upload_resp.upload.msg_info.unwrap_or_default())
 }

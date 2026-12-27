@@ -144,13 +144,13 @@ pub(super) async fn bot_upload_private_voice(
     mut voice: LocalVoice,
 ) -> anyhow::Result<Voice> {
     let uid = bot.resolve_uid_required(uin)?.to_string();
-    let mut upload_resp = upload_private_voice(bot.service(), uin, uid, &voice).await?;
+    let upload_resp = upload_private_voice(bot.service(), uin, uid, &voice).await?;
     let mut stream = voice
         .stream
         .take()
         .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
 
-    slice_upload::upload(&mut stream, voice.size, &mut upload_resp.upload).await?;
+    slice_upload::upload(&mut stream, voice.size, &upload_resp.upload).await?;
 
     Ok(build_voice(
         voice,
@@ -163,13 +163,13 @@ pub(super) async fn bot_upload_group_voice(
     group: i64,
     mut voice: LocalVoice,
 ) -> anyhow::Result<Voice> {
-    let mut upload_resp = upload_group_voice(bot.service(), group, &voice).await?;
+    let upload_resp = upload_group_voice(bot.service(), group, &voice).await?;
     let mut stream = voice
         .stream
         .take()
         .ok_or_else(|| anyhow::anyhow!("stream empty"))?;
 
-    slice_upload::upload(&mut stream, voice.size, &mut upload_resp.upload).await?;
+    slice_upload::upload(&mut stream, voice.size, &upload_resp.upload).await?;
 
     Ok(build_voice(
         voice,

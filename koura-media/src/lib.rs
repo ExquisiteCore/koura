@@ -343,7 +343,7 @@ mod tests {
             Err(MediaError::InvalidConfig(_))
         ));
         assert!(matches!(
-            silk::SilkEncodeOptions::default().complexity(3).validate(),
+            silk::SilkComplexity::try_from(3),
             Err(MediaError::InvalidConfig(_))
         ));
     }

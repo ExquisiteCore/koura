@@ -31,7 +31,49 @@ mod codec {
     const DEFAULT_SILK_BIT_RATE: u32 = 24_000;
     const MIN_SILK_BIT_RATE: u32 = 5_000;
     const MAX_SILK_BIT_RATE: u32 = 100_000;
-    const MAX_SILK_COMPLEXITY: u8 = 2;
+
+    /// SILK encoder complexity preset trading encoding speed against audio quality at the same bit
+    /// rate.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+    #[repr(u8)]
+    pub enum SilkComplexity {
+        /// Fastest encoding with minimal search (`0`); lower quality at low bit rates.
+        Fast = 0,
+        /// Balanced encoding speed and audio quality (`1`).
+        Balanced = 1,
+        /// Highest audio quality with full search (`2`, default); slowest encoding.
+        #[default]
+        Best = 2,
+    }
+
+    impl SilkComplexity {
+        /// Returns the raw SILK SDK complexity value (`0`, `1`, or `2`).
+        #[must_use]
+        pub const fn as_raw(self) -> u8 {
+            self as u8
+        }
+    }
+
+    impl From<SilkComplexity> for u8 {
+        fn from(value: SilkComplexity) -> Self {
+            value.as_raw()
+        }
+    }
+
+    impl TryFrom<u8> for SilkComplexity {
+        type Error = MediaError;
+
+        fn try_from(value: u8) -> Result<Self> {
+            match value {
+                0 => Ok(Self::Fast),
+                1 => Ok(Self::Balanced),
+                2 => Ok(Self::Best),
+                other => Err(MediaError::invalid_config(format!(
+                    "silk complexity must be in 0..=2, got {other}"
+                ))),
+            }
+        }
+    }
 
     impl From<SilkFormat> for silk_codec::SilkFormat {
         fn from(format: SilkFormat) -> Self {
@@ -60,8 +102,8 @@ mod codec {
         pub bit_rate: u32,
         /// Output container format (default: [`SilkFormat::Tencent`] for QQ/WeChat voice messages).
         pub format: SilkFormat,
-        /// Encoder complexity in `0..=2` (default: `2`).
-        pub complexity: u8,
+        /// Encoder speed/quality preset (default: [`SilkComplexity::Best`]).
+        pub complexity: SilkComplexity,
         /// Trailing partial-frame policy (default: [`TailPolicy::PadWithSilence`]).
         pub tail_policy: TailPolicy,
         /// Enable in-band FEC (default: `false`).
@@ -76,7 +118,7 @@ mod codec {
                 sample_rate: DEFAULT_SILK_SAMPLE_RATE,
                 bit_rate: DEFAULT_SILK_BIT_RATE,
                 format: SilkFormat::Tencent,
-                complexity: MAX_SILK_COMPLEXITY,
+                complexity: SilkComplexity::Best,
                 tail_policy: TailPolicy::PadWithSilence,
                 use_in_band_fec: false,
                 use_dtx: false,
@@ -106,9 +148,10 @@ mod codec {
             self
         }
 
-        /// Sets encoder complexity (`0..=2`).
+        /// Sets encoder speed/quality preset ([`SilkComplexity::Fast`], [`SilkComplexity::Balanced`],
+        /// or [`SilkComplexity::Best`]).
         #[must_use]
-        pub const fn complexity(mut self, complexity: u8) -> Self {
+        pub const fn complexity(mut self, complexity: SilkComplexity) -> Self {
             self.complexity = complexity;
             self
         }
@@ -138,20 +181,14 @@ mod codec {
         ///
         /// # Errors
         ///
-        /// Returns [`MediaError::InvalidConfig`] if `sample_rate`, `bit_rate`, or `complexity` is out
-        /// of the supported range.
+        /// Returns [`MediaError::InvalidConfig`] if `sample_rate` or `bit_rate` is out of the
+        /// supported range.
         pub fn validate(self) -> Result<()> {
             validate_silk_sample_rate(self.sample_rate)?;
             if !(MIN_SILK_BIT_RATE..=MAX_SILK_BIT_RATE).contains(&self.bit_rate) {
                 return Err(MediaError::invalid_config(format!(
                     "silk bit_rate must be in {MIN_SILK_BIT_RATE}..={MAX_SILK_BIT_RATE}, got {}",
                     self.bit_rate
-                )));
-            }
-            if self.complexity > MAX_SILK_COMPLEXITY {
-                return Err(MediaError::invalid_config(format!(
-                    "silk complexity must be in 0..={MAX_SILK_COMPLEXITY}, got {}",
-                    self.complexity
                 )));
             }
             Ok(())
@@ -167,7 +204,7 @@ mod codec {
             Ok(SilkEncoder::builder()
                 .sample_rate(sample_rate)
                 .bit_rate(bit_rate)
-                .complexity(i32::from(self.complexity))
+                .complexity(i32::from(self.complexity.as_raw()))
                 .tail_policy(self.tail_policy)
                 .use_in_band_fec(self.use_in_band_fec)
                 .use_dtx(self.use_dtx)
@@ -287,8 +324,9 @@ mod codec {
             self
         }
 
-        /// Sets encoder complexity (`0..=2`).
-        pub const fn complexity(mut self, complexity: u8) -> Self {
+        /// Sets encoder speed/quality preset ([`SilkComplexity::Fast`], [`SilkComplexity::Balanced`],
+        /// or [`SilkComplexity::Best`]).
+        pub const fn complexity(mut self, complexity: SilkComplexity) -> Self {
             self.options.complexity = complexity;
             self
         }
@@ -369,8 +407,9 @@ mod codec {
             self
         }
 
-        /// Sets encoder complexity (`0..=2`).
-        pub const fn complexity(mut self, complexity: u8) -> Self {
+        /// Sets encoder speed/quality preset ([`SilkComplexity::Fast`], [`SilkComplexity::Balanced`],
+        /// or [`SilkComplexity::Best`]).
+        pub const fn complexity(mut self, complexity: SilkComplexity) -> Self {
             self.options.complexity = complexity;
             self
         }
@@ -483,8 +522,8 @@ mod codec {
 #[cfg(feature = "silk")]
 pub use codec::{
     DecoderBuilder, EncoderBuilder, EncodedSilk, MAX_INTERNAL_FRAMES, SUPPORTED_SAMPLE_RATES,
-    SilkDecode, SilkDecoder, SilkEncodeOptions, SilkEncoder, SilkError, SilkPcmEncode, TailPolicy,
-    decode, encode_pcm,
+    SilkComplexity, SilkDecode, SilkDecoder, SilkEncodeOptions, SilkEncoder, SilkError,
+    SilkPcmEncode, TailPolicy, decode, encode_pcm,
 };
 #[cfg(all(feature = "silk", feature = "ffmpeg"))]
 pub use codec::{SilkEncode, encode};

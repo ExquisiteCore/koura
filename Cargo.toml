@@ -36,3 +36,6 @@ koura-macros = { version = "0.1.0", path = "koura-macros" }
 koura-media = { version = "0.1.0", path = "koura-media" }
 koura-proto = { version = "0.1.0", path = "koura-proto" }
 koura-types = { version = "0.1.0", path = "koura-types" }
+
+[profile.dev.package.silk-codec]
+opt-level = 3
